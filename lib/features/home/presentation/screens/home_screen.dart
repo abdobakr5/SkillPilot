@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/databases/cache_helper.dart';
 import '../../../../core/databases/secure_storage_helper.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/routes/app_routes.dart';
@@ -17,57 +18,118 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _cacheKeyUserName = 'home_cached_user_name';
+  static const _cacheKeyTrackName = 'home_cached_track_name';
+  static const _cacheKeyProgress = 'home_cached_progress';
+  static const _cacheKeyOnboardingDone = 'home_cached_onboarding_done';
+
   String _userName = 'Developer';
   String _trackName = AppStrings.homeTrackName;
   int _progressPercentage = 100;
   bool _isOnboardingCompleted = true;
+  bool _isLoadingInitial = false;
 
   @override
   void initState() {
     super.initState();
+    _hydrateFromCache();
     _loadUserAndStatus();
+  }
+
+  void _hydrateFromCache() {
+    final cachedName = CacheHelper.getString(key: _cacheKeyUserName);
+    final cachedTrack = CacheHelper.getString(key: _cacheKeyTrackName);
+    final cachedProgress = CacheHelper.getInt(key: _cacheKeyProgress);
+    final cachedDone = CacheHelper.getBool(key: _cacheKeyOnboardingDone);
+
+    if (cachedName != null && cachedName.isNotEmpty) {
+      _userName = cachedName;
+    }
+    if (cachedTrack != null && cachedTrack.isNotEmpty) {
+      _trackName = cachedTrack;
+    }
+    if (cachedProgress != null) {
+      _progressPercentage = cachedProgress;
+    }
+    if (cachedDone != null) {
+      _isOnboardingCompleted = cachedDone;
+    }
+
+    _isLoadingInitial = cachedName == null || cachedTrack == null;
   }
 
   Future<void> _loadUserAndStatus() async {
     try {
       final ds = sl<ProfileRemoteDataSource>();
-      final status = await ds.getOnboardingStatus();
+
+      // Fetch onboarding status & profile in parallel to halve load latency
+      final results = await Future.wait([
+        ds.getOnboardingStatus(),
+        ds.getProfile().then<dynamic>((p) => p).catchError((_) => null),
+      ]);
+
+      final status = results[0];
+      final profile = results[1];
+
       String? fetchedName;
-      try {
-        final profile = await ds.getProfile();
-        final name = profile.basicInfo?.fullName;
-        if (name != null && name.trim().isNotEmpty) {
-          fetchedName = name.trim().split(' ').first;
-        }
-      } catch (_) {}
+      final fullName = profile?.basicInfo?.fullName as String?;
+      if (fullName != null && fullName.trim().isNotEmpty) {
+        fetchedName = fullName.trim().split(' ').first;
+      }
+
+      final nextTrack = (status.selectedTrackName != null &&
+              status.selectedTrackName!.trim().isNotEmpty)
+          ? status.selectedTrackName!
+          : _trackName;
+
+      final step = status.currentStep ?? 0;
+      final int nextProgress;
+      if (status.isOnboardingCompleted || step >= 4) {
+        nextProgress = 100;
+      } else if (step == 3 ||
+          (status.hasAcceptedTerms && status.selectedTrack != null)) {
+        nextProgress = 66;
+      } else if (step == 2 || status.hasAcceptedTerms) {
+        nextProgress = 33;
+      } else {
+        nextProgress = 0;
+      }
+
+      // Persist for instant hydration on next launch
+      await Future.wait([
+        if (fetchedName != null)
+          CacheHelper.saveData(key: _cacheKeyUserName, value: fetchedName),
+        CacheHelper.saveData(key: _cacheKeyTrackName, value: nextTrack),
+        CacheHelper.saveData(key: _cacheKeyProgress, value: nextProgress),
+        CacheHelper.saveData(
+          key: _cacheKeyOnboardingDone,
+          value: status.isOnboardingCompleted,
+        ),
+      ]);
 
       if (!mounted) return;
       setState(() {
         if (fetchedName != null) _userName = fetchedName;
-        if (status.selectedTrackName != null &&
-            status.selectedTrackName!.trim().isNotEmpty) {
-          _trackName = status.selectedTrackName!;
-        }
+        _trackName = nextTrack;
         _isOnboardingCompleted = status.isOnboardingCompleted;
-        final step = status.currentStep ?? 0;
-        if (status.isOnboardingCompleted || step >= 4) {
-          _progressPercentage = 100;
-        } else if (step == 3 ||
-            (status.hasAcceptedTerms && status.selectedTrack != null)) {
-          _progressPercentage = 66;
-        } else if (step == 2 || status.hasAcceptedTerms) {
-          _progressPercentage = 33;
-        } else {
-          _progressPercentage = 0;
-        }
+        _progressPercentage = nextProgress;
+        _isLoadingInitial = false;
       });
     } catch (_) {
-      // Keep defaults when offline
+      if (mounted && _isLoadingInitial) {
+        setState(() => _isLoadingInitial = false);
+      }
     }
   }
 
   void _onSignOut(BuildContext context) async {
     await sl<SecureStorageHelper>().clearTokens();
+    await Future.wait([
+      CacheHelper.removeData(key: _cacheKeyUserName),
+      CacheHelper.removeData(key: _cacheKeyTrackName),
+      CacheHelper.removeData(key: _cacheKeyProgress),
+      CacheHelper.removeData(key: _cacheKeyOnboardingDone),
+    ]);
     if (!context.mounted) return;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.auth,
@@ -212,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(color: AppColors.textPrimary),
                       ),
                       TextSpan(
-                        text: _userName,
+                        text: _isLoadingInitial ? '...' : _userName,
                         style: const TextStyle(color: AppColors.primaryLight),
                       ),
                     ],
