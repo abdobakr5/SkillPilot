@@ -3,12 +3,14 @@ import 'package:skillpilot/core/errors/error_model.dart';
 import 'package:skillpilot/core/errors/exceptions.dart';
 import 'package:skillpilot/features/analysis/data/datasources/analysis_remote_data_source.dart';
 import 'package:skillpilot/features/analysis/data/models/analysis_models.dart';
+import 'package:skillpilot/features/analysis/data/models/gap_analysis_models.dart';
 import 'package:skillpilot/features/analysis/presentation/cubit/analysis_cubit.dart';
 import 'package:skillpilot/features/analysis/presentation/cubit/analysis_state.dart';
 
 class FakeAnalysisRemoteDataSource implements AnalysisRemoteDataSource {
   AnalysisJobStatusModel? latestResult;
   AnalysisJobStatusModel? refreshResult;
+  GapAnalysisResponseModel? gapResult;
   Object? latestError;
 
   @override
@@ -21,6 +23,21 @@ class FakeAnalysisRemoteDataSource implements AnalysisRemoteDataSource {
   Future<AnalysisJobStatusModel> refreshAnalysis() async {
     if (latestError != null) throw latestError!;
     return refreshResult!;
+  }
+
+  @override
+  Future<GapAnalysisResponseModel> getGapAnalysis({
+    String? priority,
+    String? gapType,
+  }) async {
+    if (gapResult == null) throw Exception('No gaps');
+    return gapResult!;
+  }
+
+  @override
+  Future<AnalysisJobStatusModel> refreshGapAnalysis() async {
+    if (latestError != null) throw latestError!;
+    return refreshResult ?? latestResult!;
   }
 }
 

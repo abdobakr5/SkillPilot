@@ -103,6 +103,7 @@ class AnalysisJobStatusModel {
   final DateTime? completedAt;
   final ProfileAnalysisResultModel? profileAnalysisResult;
   final Map<String, dynamic>? gapReadinessResult;
+  final Map<String, dynamic>? rawJson;
 
   const AnalysisJobStatusModel({
     required this.jobId,
@@ -122,6 +123,7 @@ class AnalysisJobStatusModel {
     this.completedAt,
     this.profileAnalysisResult,
     this.gapReadinessResult,
+    this.rawJson,
   });
 
   bool get isInProgress {
@@ -166,6 +168,7 @@ class AnalysisJobStatusModel {
       completedAt: _toDateTime(json['completedAt']),
       profileAnalysisResult: parsedProfile,
       gapReadinessResult: parsedGap,
+      rawJson: json,
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/databases/secure_storage_helper.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
 import '../../../auth/data/datasources/auth_remote_data_source.dart';
 import '../../../auth/data/services/oauth_service.dart';
@@ -482,11 +483,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         ],
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-              ),
-            )
+          ? const AppListSkeleton(itemCount: 4, itemHeight: 120)
           : SafeArea(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),

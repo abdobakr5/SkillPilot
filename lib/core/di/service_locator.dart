@@ -143,9 +143,11 @@ void _initFeatures() {
     );
   }
 
-  sl.registerFactory<AnalysisCubit>(
-    () => AnalysisCubit(remoteDataSource: sl<AnalysisRemoteDataSource>()),
-  );
+  if (!sl.isRegistered<AnalysisCubit>()) {
+    sl.registerLazySingleton<AnalysisCubit>(
+      () => AnalysisCubit(remoteDataSource: sl<AnalysisRemoteDataSource>()),
+    );
+  }
 }
 
 /// Safe accessor that automatically self-registers across Hot Reloads

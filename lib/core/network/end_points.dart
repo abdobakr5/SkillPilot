@@ -49,6 +49,8 @@ class EndPoints {
   // ----------------------------------------------------
   static const String analysisLatest = '/api/Analysis/latest';
   static const String analysisRefresh = '/api/Analysis/refresh';
+  static const String analysisGaps = '/api/Analysis/gaps';
+  static const String analysisGapsRefresh = '/api/Analysis/gaps/refresh';
 
   // ----------------------------------------------------
   // Health

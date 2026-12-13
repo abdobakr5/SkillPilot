@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import '../../data/models/analysis_models.dart';
+import '../../data/models/gap_analysis_models.dart';
 
 abstract class AnalysisState extends Equatable {
   const AnalysisState();
@@ -18,17 +19,38 @@ class AnalysisLoading extends AnalysisState {
 
 class AnalysisRefreshing extends AnalysisState {
   final AnalysisJobStatusModel? previousJob;
+  final GapAnalysisResponseModel? previousGaps;
+  final String? selectedPriority;
+  final String? selectedGapType;
 
-  const AnalysisRefreshing({this.previousJob});
+  const AnalysisRefreshing({
+    this.previousJob,
+    this.previousGaps,
+    this.selectedPriority,
+    this.selectedGapType,
+  });
 
   @override
-  List<Object?> get props => [previousJob?.jobId, previousJob?.status];
+  List<Object?> get props => [
+        previousJob?.jobId,
+        previousGaps?.jobId,
+        selectedPriority,
+        selectedGapType,
+      ];
 }
 
 class AnalysisLoaded extends AnalysisState {
   final AnalysisJobStatusModel job;
+  final GapAnalysisResponseModel? gapAnalysis;
+  final String? selectedPriority;
+  final String? selectedGapType;
 
-  const AnalysisLoaded({required this.job});
+  const AnalysisLoaded({
+    required this.job,
+    this.gapAnalysis,
+    this.selectedPriority,
+    this.selectedGapType,
+  });
 
   @override
   List<Object?> get props => [
@@ -37,6 +59,11 @@ class AnalysisLoaded extends AnalysisState {
         job.currentStage,
         job.isOutdated,
         job.completedAt,
+        gapAnalysis?.jobId,
+        gapAnalysis?.isReady,
+        gapAnalysis?.report?.prioritizedGaps.length,
+        selectedPriority,
+        selectedGapType,
       ];
 }
 

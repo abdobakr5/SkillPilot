@@ -8,6 +8,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_strings.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
 import '../../../../core/widgets/skill_pilot_logo.dart';
+import '../../../analysis/presentation/cubit/analysis_cubit.dart';
 import '../../../setup/data/datasources/profile_remote_data_source.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -34,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _hydrateFromCache();
     _loadUserAndStatus();
+    sl<AnalysisCubit>().initAndSyncInBackground();
   }
 
   void _hydrateFromCache() {
@@ -123,6 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onSignOut(BuildContext context) async {
+    await sl<AnalysisCubit>().reset();
     await sl<SecureStorageHelper>().clearTokens();
     await Future.wait([
       CacheHelper.removeData(key: _cacheKeyUserName),
