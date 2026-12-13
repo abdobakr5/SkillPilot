@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/jwt_helper.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
 import '../../../auth/data/repositories/auth_repository_impl.dart';
+import '../../../repositories/data/models/repository_model.dart';
 
 class SecurityPrivacyScreen extends StatefulWidget {
   const SecurityPrivacyScreen({super.key});
@@ -41,17 +42,10 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
       if (gitHubUser == null || gitHubUser.isEmpty) {
         try {
           final repos = await repositoriesRemoteDataSource.getRepositories();
-          if (repos.isNotEmpty) {
-            for (final r in repos) {
-              if (r.fullName.contains('/')) {
-                final owner = r.fullName.split('/')[0].trim();
-                if (owner.isNotEmpty) {
-                  gitHubUser = owner;
-                  await sl<SecureStorageHelper>().saveGitHubUsername(owner);
-                  break;
-                }
-              }
-            }
+          final owner = UserRepositoryModel.inferGitHubOwner(repos);
+          if (owner != null && owner.isNotEmpty) {
+            gitHubUser = owner;
+            await sl<SecureStorageHelper>().saveGitHubUsername(owner);
           }
         } catch (_) {}
       }

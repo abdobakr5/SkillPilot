@@ -48,17 +48,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             await repositoriesRemoteDataSource.getRepositories();
         _repositories = repos;
 
-        if ((_gitHubUsername == null || _gitHubUsername!.isEmpty) &&
-            repos.isNotEmpty) {
-          for (final r in repos) {
-            if (r.fullName.contains('/')) {
-              final owner = r.fullName.split('/')[0].trim();
-              if (owner.isNotEmpty) {
-                _gitHubUsername = owner;
-                await sl<SecureStorageHelper>().saveGitHubUsername(owner);
-                break;
-              }
-            }
+        if (_gitHubUsername == null || _gitHubUsername!.isEmpty) {
+          final owner = UserRepositoryModel.inferGitHubOwner(repos);
+          if (owner != null && owner.isNotEmpty) {
+            _gitHubUsername = owner;
+            await sl<SecureStorageHelper>().saveGitHubUsername(owner);
           }
         }
       } catch (e, stack) {

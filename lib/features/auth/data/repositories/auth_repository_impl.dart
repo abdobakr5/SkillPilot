@@ -4,6 +4,7 @@ import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/auth_token_entity.dart';
 import '../datasources/auth_remote_data_source.dart';
+import '../models/auth_response_model.dart';
 
 abstract class AuthRepository {
   Future<Either<Failure, AuthTokenEntity>> login({
@@ -64,19 +65,12 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
 
-      // Persist tokens securely
+      // Persist tokens and user metadata securely
       await secureStorageHelper.saveUserEmail(email);
-      if (rememberMe && result.refreshToken != null) {
-        await secureStorageHelper.saveTokens(
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken!,
-        );
-      } else {
-        await secureStorageHelper.write(
-          key: SecureStorageHelper.keyAccessToken,
-          value: result.accessToken,
-        );
-      }
+      await _persistAuthSession(
+        result,
+        saveRefreshToken: rememberMe,
+      );
 
       return Right(result);
     } on UnauthorizedException catch (e) {
@@ -187,17 +181,7 @@ class AuthRepositoryImpl implements AuthRepository {
         accessToken: accessToken,
       );
 
-      if (result.refreshToken != null) {
-        await secureStorageHelper.saveTokens(
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken!,
-        );
-      } else {
-        await secureStorageHelper.write(
-          key: SecureStorageHelper.keyAccessToken,
-          value: result.accessToken,
-        );
-      }
+      await _persistAuthSession(result);
 
       return Right(result);
     } on UnauthorizedException catch (e) {
@@ -220,26 +204,7 @@ class AuthRepositoryImpl implements AuthRepository {
         code: code,
       );
 
-      if (result.refreshToken != null) {
-        await secureStorageHelper.saveTokens(
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken!,
-        );
-      } else {
-        await secureStorageHelper.write(
-          key: SecureStorageHelper.keyAccessToken,
-          value: result.accessToken,
-        );
-      }
-
-      if (result.user.gitHubUsername != null &&
-          result.user.gitHubUsername!.isNotEmpty) {
-        await secureStorageHelper
-            .saveGitHubUsername(result.user.gitHubUsername!);
-      }
-      if (result.user.email != null && result.user.email!.isNotEmpty) {
-        await secureStorageHelper.saveUserEmail(result.user.email!);
-      }
+      await _persistAuthSession(result);
 
       return Right(result);
     } on UnauthorizedException catch (e) {
@@ -250,6 +215,33 @@ class AuthRepositoryImpl implements AuthRepository {
       return Left(NetworkFailure.fromNetworkException(e));
     } catch (e) {
       return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  Future<void> _persistAuthSession(
+    AuthResponseModel result, {
+    bool saveRefreshToken = true,
+  }) async {
+    if (saveRefreshToken && result.refreshToken != null) {
+      await secureStorageHelper.saveTokens(
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken!,
+      );
+    } else {
+      await secureStorageHelper.write(
+        key: SecureStorageHelper.keyAccessToken,
+        value: result.accessToken,
+      );
+    }
+
+    final gitHubUsername = result.user.gitHubUsername;
+    if (gitHubUsername != null && gitHubUsername.isNotEmpty) {
+      await secureStorageHelper.saveGitHubUsername(gitHubUsername);
+    }
+
+    final email = result.user.email;
+    if (email != null && email.isNotEmpty) {
+      await secureStorageHelper.saveUserEmail(email);
     }
   }
 }

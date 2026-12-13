@@ -174,6 +174,60 @@ class UserRepositoryModel extends Equatable {
     };
   }
 
+  /// Infers the user's GitHub username from a list of synced repositories.
+  ///
+  /// 1. Prefers a non-fork `owner/owner` profile repository (case-insensitive).
+  /// 2. Otherwise returns the most frequent owner among non-fork repositories,
+  ///    breaking ties by total repository count (falling back to all repos).
+  static String? inferGitHubOwner(List<UserRepositoryModel> repos) {
+    if (repos.isEmpty) return null;
+
+    final allCounts = <String, int>{};
+    final nonForkCounts = <String, int>{};
+    final originalCasing = <String, String>{};
+
+    for (final repo in repos) {
+      final slashIndex = repo.fullName.indexOf('/');
+      if (slashIndex <= 0) continue;
+
+      final owner = repo.fullName.substring(0, slashIndex).trim();
+      final repoName = repo.fullName.substring(slashIndex + 1).trim();
+      if (owner.isEmpty) continue;
+
+      final normalizedOwner = owner.toLowerCase();
+      originalCasing.putIfAbsent(normalizedOwner, () => owner);
+
+      if (!repo.isFork &&
+          repoName.isNotEmpty &&
+          normalizedOwner == repoName.toLowerCase()) {
+        return owner;
+      }
+
+      allCounts[normalizedOwner] = (allCounts[normalizedOwner] ?? 0) + 1;
+      if (!repo.isFork) {
+        nonForkCounts[normalizedOwner] =
+            (nonForkCounts[normalizedOwner] ?? 0) + 1;
+      }
+    }
+
+    final counts = nonForkCounts.isNotEmpty ? nonForkCounts : allCounts;
+    if (counts.isEmpty) return null;
+
+    String? bestOwner;
+    var bestCount = -1;
+    for (final entry in counts.entries) {
+      final totalForOwner = allCounts[entry.key] ?? 0;
+      final bestTotal = bestOwner != null ? (allCounts[bestOwner] ?? 0) : -1;
+      if (entry.value > bestCount ||
+          (entry.value == bestCount && totalForOwner > bestTotal)) {
+        bestCount = entry.value;
+        bestOwner = entry.key;
+      }
+    }
+
+    return bestOwner != null ? originalCasing[bestOwner] : null;
+  }
+
   @override
   List<Object?> get props => [
         id,

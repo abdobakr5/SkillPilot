@@ -118,17 +118,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (gitHubUser == null || gitHubUser.isEmpty) {
       try {
         final repos = await repositoriesRemoteDataSource.getRepositories();
-        if (repos.isNotEmpty) {
-          for (final r in repos) {
-            if (r.fullName.contains('/')) {
-              final owner = r.fullName.split('/')[0].trim();
-              if (owner.isNotEmpty) {
-                gitHubUser = owner;
-                await sl<SecureStorageHelper>().saveGitHubUsername(owner);
-                break;
-              }
-            }
-          }
+        final owner = UserRepositoryModel.inferGitHubOwner(repos);
+        if (owner != null && owner.isNotEmpty) {
+          gitHubUser = owner;
+          await sl<SecureStorageHelper>().saveGitHubUsername(owner);
         }
       } catch (_) {}
     }
