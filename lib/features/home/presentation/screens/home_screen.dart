@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_strings.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
+import '../../../../core/widgets/skill_pilot_logo.dart';
 import '../../../setup/data/datasources/profile_remote_data_source.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -107,23 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
-        title: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.border, width: 1),
-          ),
-          child: const Text(
-            AppStrings.appName,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
+        title: const SkillPilotLogo.compact(),
         actions: [
           GestureDetector(
             onTap: () => Navigator.of(context).pushNamed(AppRoutes.profile),
@@ -614,23 +599,8 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border, width: 1),
-                    ),
-                    child: const Text(
-                      AppStrings.appName,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
+                  const SkillPilotLogo.compact(
+                    backgroundColor: AppColors.surfaceElevated,
                   ),
                   const SizedBox(height: 12),
                   Text(

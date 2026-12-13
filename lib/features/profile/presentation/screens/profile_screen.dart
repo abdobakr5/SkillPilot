@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/databases/secure_storage_helper.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/routes/app_routes.dart';
+import '../../../../core/services/app_icon_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
@@ -39,11 +40,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool _isLoading = true;
   bool _isSaving = false;
+  AppIconOption _selectedAppIcon = AppIconOption.blue;
 
   @override
   void initState() {
     super.initState();
     _loadProfile();
+    _loadAppIcon();
+  }
+
+  Future<void> _loadAppIcon() async {
+    final current = await AppIconService.getCurrentIcon();
+    if (mounted) {
+      setState(() => _selectedAppIcon = current);
+    }
   }
 
   @override
@@ -1776,6 +1786,140 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Widget _buildAppIconPreview(AppIconOption option, {double size = 40}) {
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.2),
+      decoration: BoxDecoration(
+        color: option.backgroundColor,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppColors.border, width: 1.5),
+      ),
+      child: Image.asset(option.assetPath, fit: BoxFit.contain),
+    );
+  }
+
+  Future<void> _showAppIconPicker() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Choose App Icon',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Select how SkillPilot appears on your home screen',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ...AppIconOption.values.map((option) {
+                  final isSelected = option == _selectedAppIcon;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? AppColors.primary.withValues(alpha: 0.12)
+                          : AppColors.surfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSelected ? AppColors.primary : AppColors.border,
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      leading: _buildAppIconPreview(option, size: 44),
+                      title: Text(
+                        option.title,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      subtitle: Text(
+                        option.subtitle,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 11.5,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.primaryLight,
+                            )
+                          : const Icon(
+                              Icons.radio_button_unchecked_rounded,
+                              color: AppColors.textMuted,
+                            ),
+                      onTap: () async {
+                        Navigator.of(ctx).pop();
+                        if (option == _selectedAppIcon) return;
+                        final ok = await AppIconService.setAppIcon(option);
+                        if (!mounted) return;
+                        setState(() => _selectedAppIcon = option);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              ok
+                                  ? 'App icon updated to ${option.title}. Your launcher may take a moment to refresh.'
+                                  : 'Saved ${option.title} preference.',
+                            ),
+                            backgroundColor: AppColors.surfaceElevated,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildSecuritySection() {
     return Container(
       decoration: BoxDecoration(
@@ -1785,6 +1929,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
+          // App Icon Selector tile
+          ListTile(
+            leading: _buildAppIconPreview(_selectedAppIcon, size: 34),
+            title: const Text(
+              'App Icon',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            subtitle: Text(
+              'Current: ${_selectedAppIcon.title}',
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textSecondary),
+            onTap: _showAppIconPicker,
+          ),
+          const Divider(color: AppColors.border, height: 1),
           // Security & Privacy Settings tile
           ListTile(
             leading: const Icon(Icons.security_rounded,

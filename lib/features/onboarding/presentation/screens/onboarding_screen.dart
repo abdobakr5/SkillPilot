@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_constants.dart';
 import '../../../../core/utils/app_strings.dart';
+import '../../../../core/widgets/skill_pilot_logo.dart';
 import '../../data/models/onboarding_item.dart';
 import '../widgets/code_mock_card.dart';
 import '../widgets/slide1_roadmap_content.dart';
@@ -93,27 +94,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  RichText(
-                    text: const TextSpan(
-                      text: 'SkillPilot',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                        letterSpacing: -0.2,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: '_',
-                          style: TextStyle(
-                            fontFamily: 'JetBrains Mono',
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
+                  const SkillPilotLogo.inline(
+                    iconSize: 24,
+                    fontSize: 18,
                   ),
                   TextButton(
                     onPressed: _completeOnboarding,
