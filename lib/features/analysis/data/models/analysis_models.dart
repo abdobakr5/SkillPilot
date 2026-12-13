@@ -132,6 +132,7 @@ class AnalysisJobStatusModel {
         s == 'queued' ||
         s == 'running' ||
         s == 'processing' ||
+        s == 'retrying' ||
         s == 'inprogress' ||
         s == 'in_progress';
   }

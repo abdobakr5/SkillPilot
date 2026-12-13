@@ -1,3 +1,5 @@
+import 'app_error_mapper.dart';
+
 class ErrorModel {
   final int? statusCode;
   final bool succeeded;
@@ -45,15 +47,22 @@ class ErrorModel {
       }
     }
 
-    // 3. Determine best error message
-    final String message = errorDesc ??
+    // 3. Determine best error message and map to user-friendly string
+    final String rawMessage = errorDesc ??
         (errorsList.isNotEmpty ? errorsList.first : null) ??
         json['message'] as String? ??
         json['title'] as String? ??
-        'An unexpected server error occurred';
+        '';
+    final int? parsedStatus =
+        json['statusCode'] as int? ?? json['status'] as int?;
+    final String message = AppErrorMapper.map(
+      errorCode: code,
+      statusCode: parsedStatus,
+      rawMessage: rawMessage,
+    );
 
     return ErrorModel(
-      statusCode: json['statusCode'] as int? ?? json['status'] as int?,
+      statusCode: parsedStatus,
       succeeded: json['succeeded'] as bool? ?? false,
       errorMessage: message,
       errorCode: code,

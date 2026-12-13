@@ -5,6 +5,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
+import '../../../analysis/presentation/cubit/analysis_cubit.dart';
 import '../../../auth/data/datasources/auth_remote_data_source.dart';
 import '../../../auth/data/services/oauth_service.dart';
 import '../../../repositories/data/models/repository_model.dart';
@@ -313,6 +314,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     skills: profile.skills,
                   ),
                 );
+                sl<AnalysisCubit>().refreshAnalysis();
               } catch (_) {}
             },
             style: ElevatedButton.styleFrom(
@@ -342,6 +344,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           skills: profile.skills,
         ),
       );
+      sl<AnalysisCubit>().refreshAnalysis();
     } catch (_) {}
   }
 

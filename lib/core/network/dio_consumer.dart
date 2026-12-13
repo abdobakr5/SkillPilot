@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import '../errors/app_error_mapper.dart';
 import '../errors/error_model.dart';
 import '../errors/exceptions.dart';
 import 'api_consumer.dart';
@@ -158,14 +159,20 @@ class DioConsumer implements ApiConsumer {
             throw ServerException(
               errorModel: ErrorModel(
                 statusCode: statusCode,
-                errorMessage: responseData,
+                errorMessage: AppErrorMapper.map(
+                  statusCode: statusCode,
+                  rawMessage: responseData,
+                ),
               ),
             );
           } else {
             throw ServerException(
               errorModel: ErrorModel(
                 statusCode: statusCode,
-                errorMessage: response.statusMessage ?? 'Server returned error $statusCode',
+                errorMessage: AppErrorMapper.map(
+                  statusCode: statusCode,
+                  rawMessage: response.statusMessage,
+                ),
               ),
             );
           }
@@ -173,31 +180,35 @@ class DioConsumer implements ApiConsumer {
         throw ServerException(
           errorModel: ErrorModel(
             statusCode: error.response?.statusCode,
-            errorMessage: 'Received invalid status code from server',
+            errorMessage: AppErrorMapper.map(
+              statusCode: error.response?.statusCode,
+            ),
           ),
         );
 
       case DioExceptionType.cancel:
         throw ServerException(
           errorModel: const ErrorModel(
-            errorMessage: 'Request to API server was cancelled',
+            errorMessage: 'Request was cancelled.',
           ),
         );
 
       case DioExceptionType.badCertificate:
         throw ServerException(
           errorModel: const ErrorModel(
-            errorMessage: 'Bad SSL certificate',
+            errorMessage: 'Secure connection could not be verified. Please try again.',
           ),
         );
 
       case DioExceptionType.unknown:
         if (error.error is SocketException) {
-          throw const NetworkException(message: 'No Internet Connection');
+          throw const NetworkException(
+            message: 'Looks like you are offline. Check your internet connection and try again.',
+          );
         }
         throw ServerException(
           errorModel: ErrorModel(
-            errorMessage: error.message ?? 'An unexpected network error occurred',
+            errorMessage: AppErrorMapper.map(rawMessage: error.message),
           ),
         );
     }

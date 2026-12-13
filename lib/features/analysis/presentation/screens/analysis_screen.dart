@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/errors/app_error_mapper.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_error_card.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../data/models/analysis_models.dart';
 import '../../data/models/gap_analysis_models.dart';
@@ -197,50 +199,11 @@ class _GapAnalysisView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceCard,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                size: 40,
-                color: AppColors.error,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13.5,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  OutlinedButton(
-                    onPressed: () =>
-                        context.read<AnalysisCubit>().fetchLatest(),
-                    child: const Text('Retry'),
-                  ),
-                  const SizedBox(width: 10),
-                  ElevatedButton(
-                    onPressed: () =>
-                        context.read<AnalysisCubit>().refreshAnalysis(),
-                    child: const Text('Run Analysis'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        child: AppErrorCard(
+          title: 'Could not load your analysis',
+          message: message,
+          actionLabel: 'Try Again',
+          onAction: () => context.read<AnalysisCubit>().fetchLatest(),
         ),
       ),
     );
@@ -312,7 +275,7 @@ class _GapAnalysisBody extends StatelessWidget {
             ],
             const SizedBox(height: 16),
             if (report == null)
-              _buildPendingGapsCard(isRunning: isRunning)
+              _buildPendingGapsCard(context, isRunning: isRunning)
             else ...[
               _buildSummaryGrid(report.summary),
               const SizedBox(height: 16),
@@ -373,14 +336,19 @@ class _GapAnalysisBody extends StatelessWidget {
   }
 
   Widget _buildHeaderCard(BuildContext context, {required bool isRunning}) {
-    final statusText = gapAnalysis?.status ?? job.status ?? 'Not Started';
+    final rawStatus = gapAnalysis?.status ?? job.status ?? 'Not Started';
     final isReady = gapAnalysis?.isReady == true;
-    final isFailed = statusText.toLowerCase() == 'failed';
+    final isFailed = rawStatus.toLowerCase() == 'failed';
+    final statusLabel = isFailed
+        ? 'Needs Retry'
+        : isReady
+            ? 'Ready'
+            : rawStatus;
     final badgeColor = isFailed
-        ? AppColors.error
+        ? AppColors.warning
         : isReady
             ? AppColors.success
-            : AppColors.warning;
+            : AppColors.primaryLight;
 
     final canRefreshGapsOnly =
         job.profileAnalysisResult != null && !job.isOutdated;
@@ -408,7 +376,7 @@ class _GapAnalysisBody extends StatelessWidget {
                   border: Border.all(color: badgeColor.withValues(alpha: 0.4)),
                 ),
                 child: Text(
-                  statusText.toUpperCase(),
+                  statusLabel.toUpperCase(),
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 10.5,
@@ -525,7 +493,7 @@ class _GapAnalysisBody extends StatelessWidget {
       children: [
         Expanded(
           child: _buildStatTile(
-            label: 'Total Gaps',
+            label: 'To Improve',
             value: '${summary.totalGaps}',
             color: AppColors.primaryLight,
           ),
@@ -533,7 +501,7 @@ class _GapAnalysisBody extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _buildStatTile(
-            label: 'High',
+            label: 'Must Learn',
             value: '${summary.byPriority.high}',
             color: AppColors.error,
           ),
@@ -541,7 +509,7 @@ class _GapAnalysisBody extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _buildStatTile(
-            label: 'Medium',
+            label: 'Suggested',
             value: '${summary.byPriority.medium}',
             color: AppColors.warning,
           ),
@@ -549,7 +517,7 @@ class _GapAnalysisBody extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _buildStatTile(
-            label: 'Strengths',
+            label: 'Matched',
             value: '${summary.strengthsCount}',
             color: AppColors.success,
           ),
@@ -605,52 +573,31 @@ class _GapAnalysisBody extends StatelessWidget {
         children: [
           _buildFilterChip(
             label: 'All',
-            selected: selectedPriority == null && selectedGapType == null,
+            selected: selectedPriority == null,
             onTap: () => cubit.applyGapFilter(),
           ),
           const SizedBox(width: 8),
           _buildFilterChip(
-            label: 'High',
+            label: 'Must Learn',
             selected: selectedPriority == 'High',
             onTap: () => cubit.applyGapFilter(
               priority: selectedPriority == 'High' ? null : 'High',
-              gapType: selectedGapType,
             ),
           ),
           const SizedBox(width: 8),
           _buildFilterChip(
-            label: 'Medium',
+            label: 'Recommended',
             selected: selectedPriority == 'Medium',
             onTap: () => cubit.applyGapFilter(
               priority: selectedPriority == 'Medium' ? null : 'Medium',
-              gapType: selectedGapType,
             ),
           ),
           const SizedBox(width: 8),
           _buildFilterChip(
-            label: 'Low',
+            label: 'Nice to Have',
             selected: selectedPriority == 'Low',
             onTap: () => cubit.applyGapFilter(
               priority: selectedPriority == 'Low' ? null : 'Low',
-              gapType: selectedGapType,
-            ),
-          ),
-          const SizedBox(width: 8),
-          _buildFilterChip(
-            label: 'Missing',
-            selected: selectedGapType == 'missing',
-            onTap: () => cubit.applyGapFilter(
-              priority: selectedPriority,
-              gapType: selectedGapType == 'missing' ? null : 'missing',
-            ),
-          ),
-          const SizedBox(width: 8),
-          _buildFilterChip(
-            label: 'Level Gap',
-            selected: selectedGapType == 'level_gap',
-            onTap: () => cubit.applyGapFilter(
-              priority: selectedPriority,
-              gapType: selectedGapType == 'level_gap' ? null : 'level_gap',
             ),
           ),
         ],
@@ -694,6 +641,31 @@ class _GapAnalysisBody extends StatelessWidget {
         : pLower == 'medium'
             ? AppColors.warning
             : AppColors.primaryLight;
+    final priorityLabel = pLower == 'high'
+        ? 'Must Learn'
+        : pLower == 'medium'
+            ? 'Recommended'
+            : 'Nice to Have';
+
+    final isMissing = gap.gapType.toLowerCase() == 'missing';
+    final gapTypeLabel = isMissing ? 'Not in your profile' : 'Needs deeper level';
+
+    final impLower = gap.importance.toLowerCase();
+    final importanceLabel = impLower == 'core'
+        ? 'Core market skill'
+        : impLower == 'important'
+            ? 'Important skill'
+            : impLower == 'optional'
+                ? 'Bonus skill'
+                : gap.importance;
+
+    final target = _capitalize(gap.targetLevel ?? '');
+    final current = _capitalize(gap.currentLevel ?? '');
+    final levelText = isMissing
+        ? (target.isNotEmpty ? 'Target: $target' : '')
+        : (current.isNotEmpty && target.isNotEmpty
+            ? 'Your level: $current → Target: $target'
+            : gap.levelComparison);
 
     return Container(
       width: double.infinity,
@@ -728,7 +700,7 @@ class _GapAnalysisBody extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  gap.priority,
+                  priorityLabel,
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11,
@@ -744,9 +716,9 @@ class _GapAnalysisBody extends StatelessWidget {
             spacing: 8,
             runSpacing: 6,
             children: [
-              _miniTag(gap.gapType.replaceAll('_', ' ')),
-              if (gap.levelComparison.isNotEmpty) _miniTag(gap.levelComparison),
-              if (gap.importance.isNotEmpty) _miniTag(gap.importance),
+              _miniTag(gapTypeLabel),
+              if (levelText.isNotEmpty) _miniTag(levelText),
+              if (importanceLabel.isNotEmpty) _miniTag(importanceLabel),
             ],
           ),
           if (gap.reason != null && gap.reason!.isNotEmpty) ...[
@@ -776,6 +748,11 @@ class _GapAnalysisBody extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _capitalize(String s) {
+    if (s.isEmpty) return s;
+    return s[0].toUpperCase() + s.substring(1);
   }
 
   Widget _buildStrengthCard(StrengthSkillModel s) {
@@ -848,50 +825,38 @@ class _GapAnalysisBody extends StatelessWidget {
     );
   }
 
-  Widget _buildPendingGapsCard({required bool isRunning}) {
+  Widget _buildPendingGapsCard(
+    BuildContext context, {
+    required bool isRunning,
+  }) {
     final isFailed = (job.status ?? '').toLowerCase() == 'failed';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            isFailed ? Icons.error_outline_rounded : Icons.analytics_outlined,
-            size: 36,
-            color: isFailed ? AppColors.error : AppColors.primaryLight,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            isFailed
-                ? 'Previous analysis failed (${job.errorCode ?? 'Error'}).'
-                : isRunning
-                    ? 'Gap Analysis is running...'
-                    : 'Gap Analysis report is not ready yet.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Tap the button above to run your profile & gap analysis.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 12.5,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
+    if (isFailed) {
+      return AppErrorCard(
+        title: 'Analysis paused temporarily',
+        message: AppErrorMapper.map(
+          errorCode: job.errorCode,
+          rawMessage: job.errorCode,
+        ),
+        actionLabel: isRunning ? null : 'Try Again',
+        onAction: isRunning
+            ? null
+            : () => context.read<AnalysisCubit>().refreshAnalysis(),
+      );
+    }
+
+    return AppErrorCard(
+      title: isRunning
+          ? 'Preparing your gap report...'
+          : 'Your gap report is not ready yet',
+      message: isRunning
+          ? 'We are matching your skills against the market.'
+          : 'Tap below to analyze your profile and discover your skill gaps.',
+      icon: Icons.analytics_outlined,
+      isWarning: false,
+      actionLabel: isRunning ? null : 'Start Gap Analysis',
+      onAction: isRunning
+          ? null
+          : () => context.read<AnalysisCubit>().refreshAnalysis(),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/databases/cache_helper.dart';
+import '../../../../core/errors/app_error_mapper.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../data/datasources/analysis_remote_data_source.dart';
 import '../../data/models/analysis_models.dart';
@@ -128,11 +129,19 @@ class AnalysisCubit extends Cubit<AnalysisState> {
       }
     } on ServerException catch (e) {
       if (!silent) {
-        emit(AnalysisError(message: e.errorModel.errorMessage));
+        emit(
+          AnalysisError(
+            message: AppErrorMapper.map(
+              errorCode: e.errorModel.errorCode,
+              statusCode: e.errorModel.statusCode,
+              rawMessage: e.errorModel.errorMessage,
+            ),
+          ),
+        );
       }
     } catch (e) {
       if (!silent) {
-        emit(AnalysisError(message: e.toString()));
+        emit(AnalysisError(message: AppErrorMapper.fromException(e)));
       }
     } finally {
       _isFetching = false;
@@ -211,9 +220,17 @@ class AnalysisCubit extends Cubit<AnalysisState> {
         _stopPolling();
       }
     } on ServerException catch (e) {
-      emit(AnalysisError(message: e.errorModel.errorMessage));
+      emit(
+        AnalysisError(
+          message: AppErrorMapper.map(
+            errorCode: e.errorModel.errorCode,
+            statusCode: e.errorModel.statusCode,
+            rawMessage: e.errorModel.errorMessage,
+          ),
+        ),
+      );
     } catch (e) {
-      emit(AnalysisError(message: e.toString()));
+      emit(AnalysisError(message: AppErrorMapper.fromException(e)));
     } finally {
       _isRefreshing = false;
     }
@@ -260,9 +277,17 @@ class AnalysisCubit extends Cubit<AnalysisState> {
         _stopPolling();
       }
     } on ServerException catch (e) {
-      emit(AnalysisError(message: e.errorModel.errorMessage));
+      emit(
+        AnalysisError(
+          message: AppErrorMapper.map(
+            errorCode: e.errorModel.errorCode,
+            statusCode: e.errorModel.statusCode,
+            rawMessage: e.errorModel.errorMessage,
+          ),
+        ),
+      );
     } catch (e) {
-      emit(AnalysisError(message: e.toString()));
+      emit(AnalysisError(message: AppErrorMapper.fromException(e)));
     } finally {
       _isRefreshing = false;
     }

@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/databases/secure_storage_helper.dart';
 import '../../../../core/di/service_locator.dart';
@@ -7,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
+import '../../../analysis/presentation/cubit/analysis_cubit.dart';
 import '../../../auth/data/datasources/auth_remote_data_source.dart';
 import '../../../auth/data/services/oauth_service.dart';
 import '../../../repositories/data/models/repository_model.dart';
@@ -41,6 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   bool _isLoading = true;
   bool _isSaving = false;
+  bool _isExtractingCv = false;
   AppIconOption _selectedAppIcon = AppIconOption.blue;
 
   @override
@@ -219,11 +222,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final dataSource = sl<ProfileRemoteDataSource>();
       await dataSource.saveProfile(profile);
 
+      // Auto-trigger Profile Analysis -> Gap Analysis in background
+      sl<AnalysisCubit>().refreshAnalysis();
+
       if (!mounted) return;
       AppStatusDialog.show(
         context: context,
         title: 'Profile Updated',
-        message: 'Your profile changes have been saved to your account.',
+        message:
+            'Your profile changes have been saved. AI gap analysis is updating in the background.',
         buttonText: 'Done',
         type: StatusDialogType.success,
       );
@@ -252,6 +259,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final dataSource = sl<ProfileRemoteDataSource>();
       await dataSource.updateTrack(newTrackId);
+
+      // Auto-trigger Profile Analysis -> Gap Analysis in background
+      sl<AnalysisCubit>().refreshAnalysis();
 
       if (!mounted) return;
       setState(() {
@@ -753,11 +763,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const SizedBox(height: 16),
 
-                    // AI Career Readiness Banner (Figma style)
-                    _buildReadinessBannerCard(),
-
-                    const SizedBox(height: 16),
-
                     // Primary Track Focus & Switcher
                     _buildCurrentTrackCard(),
 
@@ -864,83 +869,82 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return ((filled / 5) * 100).round();
   }
 
-  Widget _buildReadinessBannerCard() {
-    return InkWell(
-      onTap: () => Navigator.of(context).pushNamed(AppRoutes.analysis),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: AppColors.border),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.14),
-              AppColors.surfaceCard,
-            ],
-          ),
+  Future<void> _pickAndExtractCv() async {
+    if (_isExtractingCv) return;
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'docx', 'doc'],
+      );
+      if (files.isEmpty) return;
+      final file = files.first;
+      if (file.path == null || file.path!.isEmpty) return;
+
+      setState(() => _isExtractingCv = true);
+
+      final dataSource = sl<ProfileRemoteDataSource>();
+      final extracted = await dataSource.extractCv(file.path!, file.name);
+
+      if (!mounted) return;
+      setState(() {
+        if (extracted.basicInfo?.fullName != null &&
+            extracted.basicInfo!.fullName!.trim().isNotEmpty) {
+          _fullNameController.text = extracted.basicInfo!.fullName!.trim();
+        }
+        if (extracted.basicInfo?.location != null &&
+            extracted.basicInfo!.location!.trim().isNotEmpty) {
+          _locationController.text = extracted.basicInfo!.location!.trim();
+        }
+        if (extracted.basicInfo?.linkedInUrl != null &&
+            extracted.basicInfo!.linkedInUrl!.trim().isNotEmpty) {
+          _linkedInController.text = extracted.basicInfo!.linkedInUrl!.trim();
+        }
+        if (extracted.education.isNotEmpty) {
+          _educationList = List.from(extracted.education);
+        }
+        if (extracted.projects.isNotEmpty) {
+          _projectsList = List.from(extracted.projects);
+        }
+        if (extracted.skills.isNotEmpty) {
+          _skills = List.from(extracted.skills);
+        }
+      });
+
+      final updatedProfile = ProfileDataModel(
+        basicInfo: ProfileBasicInfoModel(
+          fullName: _fullNameController.text.trim(),
+          location: _locationController.text.trim(),
+          linkedInUrl: _linkedInController.text.trim(),
         ),
-        child: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 15,
-                      color: AppColors.primaryLight,
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      'AI CAREER READINESS',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primaryLight,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ],
-                ),
-                Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 16,
-                  color: AppColors.primaryLight,
-                ),
-              ],
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Unlock AI Career Readiness Insights',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 4),
-            Text(
-              'Tap to view or refresh your AI skill & profile analysis.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12.5,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+        education: _educationList,
+        projects: _projectsList,
+        skills: _skills,
+      );
+      await dataSource.saveProfile(updatedProfile);
+      sl<AnalysisCubit>().refreshAnalysis();
+
+      if (!mounted) return;
+      AppStatusDialog.show(
+        context: context,
+        title: 'CV Updated',
+        message:
+            'Your CV was extracted and saved. Profile & Gap Analysis are updating in the background.',
+        buttonText: 'Done',
+        type: StatusDialogType.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppStatusDialog.show(
+        context: context,
+        title: 'CV Upload Failed',
+        message:
+            'Could not extract or save the selected CV. Please try another PDF or DOCX file.',
+        buttonText: 'OK',
+        type: StatusDialogType.error,
+      );
+    } finally {
+      if (mounted) setState(() => _isExtractingCv = false);
+    }
   }
 
   Widget _buildProfileHeaderCard() {
@@ -1113,6 +1117,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const Spacer(),
+              OutlinedButton.icon(
+                onPressed: _isExtractingCv ? null : _pickAndExtractCv,
+                icon: _isExtractingCv
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.primaryLight,
+                          ),
+                        ),
+                      )
+                    : const Icon(
+                        Icons.upload_file_rounded,
+                        size: 15,
+                      ),
+                label: Text(
+                  _isExtractingCv ? 'Uploading...' : 'Update CV',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryLight,
+                  side: const BorderSide(color: AppColors.border),
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: _isSaving ? null : _saveProfile,
                 style: ElevatedButton.styleFrom(
@@ -1129,7 +1169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   elevation: 0,
                 ),
                 child: Text(
-                  _isSaving ? 'Saving...' : 'Save profile',
+                  _isSaving ? 'Saving...' : 'Save',
                   style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 12.5,

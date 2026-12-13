@@ -3,11 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/databases/cache_helper.dart';
 import '../../../../core/databases/secure_storage_helper.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/errors/app_error_mapper.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_constants.dart';
 import '../../../../core/utils/app_strings.dart';
+import '../../../../core/widgets/app_error_card.dart';
 import '../../data/services/oauth_service.dart';
 import '../../../setup/data/datasources/profile_remote_data_source.dart';
 import '../cubit/auth_cubit.dart';
@@ -40,6 +42,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _confirmPasswordController = TextEditingController();
 
   bool _rememberMe = true;
+  String? _inlineError;
 
   @override
   void initState() {
@@ -60,11 +63,15 @@ class _AuthScreenState extends State<AuthScreen> {
     if (_isSignIn != isSignIn) {
       setState(() {
         _isSignIn = isSignIn;
+        _inlineError = null;
       });
     }
   }
 
   void _onSubmit() {
+    if (_inlineError != null) {
+      setState(() => _inlineError = null);
+    }
     if (_formKey.currentState?.validate() ?? false) {
       final email = _emailController.text.trim();
       sl<SecureStorageHelper>().saveUserEmail(email);
@@ -185,12 +192,9 @@ class _AuthScreenState extends State<AuthScreen> {
               );
               setState(() => _isSignIn = true);
             } else if (state is AuthError) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.message),
-                  backgroundColor: AppColors.error,
-                ),
-              );
+              setState(() {
+                _inlineError = AppErrorMapper.map(rawMessage: state.message);
+              });
             }
           },
           builder: (context, state) {
@@ -416,7 +420,15 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ],
 
-                    const SizedBox(height: 24),
+                    if (_inlineError != null) ...[
+                      const SizedBox(height: 18),
+                      AppInlineAlert(
+                        message: _inlineError!,
+                        onDismiss: () => setState(() => _inlineError = null),
+                      ),
+                    ],
+
+                    const SizedBox(height: 22),
 
                     // Primary Action Button
                     SizedBox(
