@@ -198,27 +198,61 @@ class _AuthScreenState extends State<AuthScreen> {
 
             return SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Top Brand Logo
-                    const Center(child: AuthBrandLogo()),
-
-                    const SizedBox(height: 28),
-
-                    // Main Title
-                    Text(
-                      _isSignIn
-                          ? AppStrings.welcomeBackTitle
-                          : AppStrings.createAccountTitle,
-                      style: AppTextStyles.h1.copyWith(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                      ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceCard,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border, width: 1),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      blurRadius: 32,
+                      offset: const Offset(0, 12),
                     ),
+                  ],
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top Brand Logo
+                      const AuthBrandLogo(),
+
+                      const SizedBox(height: 22),
+
+                      // Two-tone Main Title (Figma style)
+                      RichText(
+                        text: TextSpan(
+                          style: AppTextStyles.h1.copyWith(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          children: _isSignIn
+                              ? const [
+                                  TextSpan(
+                                    text: 'Welcome ',
+                                    style: TextStyle(color: AppColors.primaryLight),
+                                  ),
+                                  TextSpan(
+                                    text: 'Back',
+                                    style: TextStyle(color: AppColors.textPrimary),
+                                  ),
+                                ]
+                              : const [
+                                  TextSpan(
+                                    text: 'Create ',
+                                    style: TextStyle(color: AppColors.primaryLight),
+                                  ),
+                                  TextSpan(
+                                    text: 'Account',
+                                    style: TextStyle(color: AppColors.textPrimary),
+                                  ),
+                                ],
+                        ),
+                      ),
 
                     const SizedBox(height: 6),
 
@@ -409,15 +443,22 @@ class _AuthScreenState extends State<AuthScreen> {
                                   ),
                                 ),
                               )
-                            : Text(
-                                _isSignIn
-                                    ? AppStrings.btnStartLearning
-                                    : AppStrings.btnCreateAccount,
-                                style: const TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _isSignIn
+                                        ? AppStrings.btnStartLearning
+                                        : AppStrings.btnCreateAccount,
+                                    style: const TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.arrow_forward_rounded, size: 18),
+                                ],
                               ),
                       ),
                     ),
@@ -431,9 +472,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       onGoogleTap: isLoading ? null : _onGoogleTap,
                     ),
 
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 8),
                   ],
                 ),
+              ),
               ),
             );
           },

@@ -1,0 +1,3430 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "SkillPilot Auth API",
+    "description": "Clean Architecture Authentication Service with Email Confirmation and Forgot Password.",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/Auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Authenticated successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": {
+                    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "accessTokenExpiresInMinutes": 5,
+                    "refreshToken": "4e8c1b3f9a7d...",
+                    "refreshTokenExpiresOnUtc": "2026-10-17T02:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Google Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Authenticated successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": {
+                    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "accessTokenExpiresInMinutes": 5,
+                    "refreshToken": "4e8c1b3f9a7d...",
+                    "refreshTokenExpiresOnUtc": "2026-10-17T02:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/github": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Git Hub Login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubLoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubLoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Authenticated successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": {
+                    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "accessTokenExpiresInMinutes": 5,
+                    "refreshToken": "4e8c1b3f9a7d...",
+                    "refreshTokenExpiresOnUtc": "2026-10-17T02:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/confirm-email": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Confirm Email",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Confirm Email From Link",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Forgot Password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/reset-password": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Validate Reset Password Token",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Reset Password",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/refresh-token": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Refresh Token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Authenticated successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": {
+                    "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    "accessTokenExpiresInMinutes": 5,
+                    "refreshToken": "4e8c1b3f9a7d...",
+                    "refreshTokenExpiresOnUtc": "2026-10-17T02:00:00Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Onboarding/terms": {
+      "get": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Retrieves the current platform Terms of Service, Privacy Policy summary, and agreement version.\nPublic endpoint powering Onboarding Step 1.",
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsResponseDtoResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Onboarding/status": {
+      "get": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Retrieves the current user's onboarding progression status and step history.\nRequires authentication.",
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingStatusDtoResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Onboarding/terms/accept": {
+      "post": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Accepts the platform Terms and Agreements (Step 1) and advances the user to Step 2 (Select Track).\nTriggered by the \"Agree & Continue\" action.\nRequires authentication.",
+        "requestBody": {
+          "description": "Acceptance payload with version string and agreement flag.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptTermsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptTermsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptTermsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingStatusDtoResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Onboarding/tracks": {
+      "get": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Retrieves the list of available engineering career tracks with descriptions and curriculum metadata.\nPublic endpoint powering Onboarding Step 2 (Select Your Track).",
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackDtoIEnumerableResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Onboarding/tracks/select": {
+      "post": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Selects an engineering career track (Step 2) and advances the user to Step 3 (CV Upload).\nTriggered by the \"Continue\" action.\nRequires authentication.",
+        "requestBody": {
+          "description": "Payload containing the selected TrackType.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectTrackRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectTrackRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectTrackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingStatusDtoResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Onboarding/profile": {
+      "get": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Loads the authenticated user's saved profile fields.",
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileDataResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Saves reviewed profile fields and completes onboarding. Uploading a CV is optional.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProfileRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProfileRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingStatusDtoResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Onboarding/cv/extract": {
+      "post": {
+        "tags": [
+          "Onboarding"
+        ],
+        "summary": "Extracts an optional PDF/DOCX into a draft. Does not save profile fields or complete onboarding.",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "File": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "File": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvProfileDraftResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Repositories": {
+      "get": {
+        "tags": [
+          "Repositories"
+        ],
+        "summary": "Get Repositories",
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRepositoryResponseDtoListResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Repositories/sync": {
+      "post": {
+        "tags": [
+          "Repositories"
+        ],
+        "summary": "Sync Repositories",
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserRepositoryResponseDtoListResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Repositories/{id}/featured": {
+      "patch": {
+        "tags": [
+          "Repositories"
+        ],
+        "summary": "Toggle Featured",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BooleanResult"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ],
+                  "data": { }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (invalid credentials, expired token, or unconfirmed email).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 401,
+                  "succeeded": false,
+                  "message": "Unauthorized: Authentication credentials are missing or invalid.",
+                  "error": {
+                    "code": "User.InvalidCredentials",
+                    "description": "Invalid credentials or session expired.",
+                    "statusCode": 401
+                  },
+                  "errors": [
+                    "Authentication required."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "tags": [
+          "SkillPilot.Api"
+        ],
+        "summary": "<<Main>$>b__8",
+        "responses": {
+          "200": {
+            "description": "Operation completed successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 200,
+                  "succeeded": true,
+                  "message": "Operation completed successfully.",
+                  "error": null,
+                  "errors": [ ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "succeeded": false,
+                  "message": "Invalid request or validation failed.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "Validation failed.",
+                    "statusCode": 400
+                  },
+                  "errors": [
+                    "One or more validation errors occurred."
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error. Standardized Result envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "succeeded": false,
+                  "message": "An unexpected server error occurred. Please try again later.",
+                  "error": {
+                    "code": "General.Failure",
+                    "description": "An unexpected server error occurred.",
+                    "statusCode": 500
+                  },
+                  "errors": [
+                    "An unexpected server error occurred."
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AcceptTermsRequest": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The terms version being accepted (e.g. \"2026-10-01\").",
+            "nullable": true
+          },
+          "hasAgreed": {
+            "type": "boolean",
+            "description": "Explicit confirmation flag. Must be true to accept and advance."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request payload sent by the user to accept the Terms of Service and Privacy Policy."
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT bearer access token for authorized requests (send as: Authorization: Bearer {AccessToken}).",
+            "nullable": true,
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "accessTokenExpiresInMinutes": {
+            "type": "integer",
+            "description": "Lifespan of the access token in minutes (default is 5 minutes).",
+            "format": "int32",
+            "example": 5
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Secure refresh token for mobile clients or non-browser environments.\n(For browsers, this is also sent as a secure HttpOnly cookie).",
+            "nullable": true,
+            "example": "4e8c1b3f9a7d..."
+          },
+          "refreshTokenExpiresOnUtc": {
+            "type": "string",
+            "description": "UTC expiration datetime of the refresh token (default is 7 days).",
+            "format": "date-time",
+            "example": "2026-10-17T02:00:00Z"
+          },
+          "userName": {
+            "type": "string",
+            "description": "Username of the authenticated user.",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "description": "Email of the authenticated user.",
+            "nullable": true
+          },
+          "gitHubUsername": {
+            "type": "string",
+            "description": "GitHub username if authenticated via GitHub.",
+            "nullable": true
+          },
+          "hasAcceptedTerms": {
+            "type": "boolean",
+            "description": "Indicates whether the user has accepted the platform terms and agreements."
+          },
+          "onboardingStep": {
+            "$ref": "#/components/schemas/OnboardingStep"
+          },
+          "isOnboardingCompleted": {
+            "type": "boolean",
+            "description": "Flag indicating whether the user has finished the entire onboarding pipeline."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Authentication payload returned on successful login or token refresh."
+      },
+      "AuthResponseResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthResponse"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      },
+      "BooleanResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "type": "boolean",
+            "description": "Response payload data (null on failure)."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      },
+      "ConfirmEmailRequest": {
+        "required": [
+          "token",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CvProfileDraft": {
+        "type": "object",
+        "properties": {
+          "profileData": {
+            "$ref": "#/components/schemas/ProfileData"
+          },
+          "extractedText": {
+            "type": "string",
+            "nullable": true
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CvProfileDraftResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/CvProfileDraft"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Machine-readable error code (e.g., 'User.InvalidCredentials', 'User.InvalidToken', 'Token.MissingToken').",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable explanation of why the operation failed.",
+            "nullable": true
+          },
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code associated with this error (e.g., 400, 401, 404).",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Domain error representation with code, description, and HTTP status code."
+      },
+      "ForgotPasswordRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "minLength": 1,
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "additionalProperties": false
+      },
+      "GitHubLoginRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request model for GitHub OAuth authorization code exchange"
+      },
+      "GoogleLoginRequest": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "accessToken": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request model for Google OAuth authentication (supports ID Token or Access Token)"
+      },
+      "LoginRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "minLength": 1,
+            "type": "string",
+            "description": "User's registered email address.",
+            "format": "email",
+            "example": "sara.ashraf@example.com"
+          },
+          "password": {
+            "minLength": 1,
+            "type": "string",
+            "description": "Account password.",
+            "example": "StrongP@ssw0rd!"
+          }
+        },
+        "additionalProperties": false,
+        "description": "User login request payload."
+      },
+      "OnboardingStatusDto": {
+        "type": "object",
+        "properties": {
+          "currentStep": {
+            "$ref": "#/components/schemas/OnboardingStep"
+          },
+          "currentStepName": {
+            "type": "string",
+            "description": "Display name of the current step in the onboarding pipeline.",
+            "nullable": true
+          },
+          "hasAcceptedTerms": {
+            "type": "boolean",
+            "description": "Indicates whether the user has reviewed and accepted the Terms of Service."
+          },
+          "termsAcceptedAt": {
+            "type": "string",
+            "description": "UTC timestamp of when terms were agreed to.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "acceptedTermsVersion": {
+            "type": "string",
+            "description": "Specific version string of terms accepted by user.",
+            "nullable": true
+          },
+          "selectedTrack": {
+            "$ref": "#/components/schemas/TrackType"
+          },
+          "selectedTrackName": {
+            "type": "string",
+            "description": "Formatted display title of the selected engineering career track.",
+            "nullable": true
+          },
+          "hasSelectedTrack": {
+            "type": "boolean",
+            "description": "Indicates whether the user has selected a career track."
+          },
+          "isOnboardingCompleted": {
+            "type": "boolean",
+            "description": "Whether the user has finished all onboarding steps."
+          },
+          "nextStepRoute": {
+            "type": "string",
+            "description": "Suggested frontend route for the next required onboarding action.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Status model detailing user progression through the onboarding pipeline."
+      },
+      "OnboardingStatusDtoResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/OnboardingStatusDto"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      },
+      "OnboardingStep": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "description": "Represents the distinct steps of the SkillPilot user onboarding process.",
+        "format": "int32"
+      },
+      "ProfileBasicInfo": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "linkedInUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProfileData": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "basicInfo": {
+            "$ref": "#/components/schemas/ProfileBasicInfo"
+          },
+          "education": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileEducation"
+            },
+            "nullable": true
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileProject"
+            },
+            "nullable": true
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "certifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "experience": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileExperience"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "User-reviewed profile data, entered manually or populated from an optional CV.\nSkill names remain as entered; normalization belongs to AI Profile Analysis."
+      },
+      "ProfileDataResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ProfileData"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      },
+      "ProfileEducation": {
+        "type": "object",
+        "properties": {
+          "degree": {
+            "type": "string",
+            "nullable": true
+          },
+          "institution": {
+            "type": "string",
+            "nullable": true
+          },
+          "years": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProfileExperience": {
+        "type": "object",
+        "properties": {
+          "organization": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "string",
+            "nullable": true
+          },
+          "dates": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProfileProject": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RefreshTokenRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Optional if provided via HttpOnly cookie 'refreshToken'.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegisterRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "minLength": 1,
+            "type": "string",
+            "description": "User's email address (must be valid and unique).",
+            "format": "email",
+            "example": "sara.ashraf@example.com"
+          },
+          "userName": {
+            "type": "string",
+            "description": "Optional display username. Defaults to email prefix if not supplied.",
+            "nullable": true,
+            "example": "sara_ashraf"
+          },
+          "password": {
+            "minLength": 8,
+            "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_]).+$",
+            "type": "string",
+            "description": "Strong password meeting security policy (8+ chars, upper, lower, digit, special char).",
+            "example": "StrongP@ssw0rd!"
+          }
+        },
+        "additionalProperties": false,
+        "description": "User registration request payload."
+      },
+      "RepositoryLanguageDto": {
+        "type": "object",
+        "properties": {
+          "languageName": {
+            "type": "string",
+            "nullable": true
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "percentage": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ResetPasswordRequest": {
+        "required": [
+          "email",
+          "newPassword",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "minLength": 1,
+            "type": "string",
+            "format": "email"
+          },
+          "token": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "newPassword": {
+            "minLength": 8,
+            "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[\\W_]).+$",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Universal Result envelope for all operations and API responses."
+      },
+      "SaveProfileRequest": {
+        "type": "object",
+        "properties": {
+          "basicInfo": {
+            "$ref": "#/components/schemas/ProfileBasicInfo"
+          },
+          "education": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileEducation"
+            },
+            "nullable": true
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileProject"
+            },
+            "nullable": true
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "certifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "experience": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileExperience"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "User-reviewed fields. The backend assigns the schema version and completion state."
+      },
+      "SelectTrackRequest": {
+        "required": [
+          "track"
+        ],
+        "type": "object",
+        "properties": {
+          "track": {
+            "$ref": "#/components/schemas/TrackType"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Request payload sent by the user to select an engineering career track (Onboarding Step 2)."
+      },
+      "TermsResponseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Version identifier of the terms document (e.g. \"2026-10-01\").",
+            "nullable": true
+          },
+          "lastUpdated": {
+            "type": "string",
+            "description": "Human-readable date indicating when the terms were last updated.",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string",
+            "description": "High-level introductory summary paragraph.",
+            "nullable": true
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TermsSectionDto"
+            },
+            "description": "Structured list of terms sections and user covenants.",
+            "nullable": true
+          },
+          "supportEmail": {
+            "type": "string",
+            "description": "Support contact address for legal or onboarding inquiries.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Data transfer object containing the full Terms and Agreements document metadata and content."
+      },
+      "TermsResponseDtoResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/TermsResponseDto"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      },
+      "TermsSectionDto": {
+        "type": "object",
+        "properties": {
+          "sectionNumber": {
+            "type": "integer",
+            "description": "Section sequence number (e.g., 1, 2).",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string",
+            "description": "Heading of the section.",
+            "nullable": true
+          },
+          "content": {
+            "type": "string",
+            "description": "Body text content of the section.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A specific section of the Terms and Agreements agreement."
+      },
+      "TrackDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Numeric identifier corresponding to the TrackType enum value.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "Programmatic enum identifier (e.g. \"FrontendDevelopment\").",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "description": "User-friendly display title (e.g. \"Frontend Development\").",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "Detailed description and curriculum summary for the track.",
+            "nullable": true
+          },
+          "icon": {
+            "type": "string",
+            "description": "Visual icon identifier matching frontend design tokens.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Data transfer object detailing an engineering career track for selection."
+      },
+      "TrackDtoIEnumerableResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackDto"
+            },
+            "description": "Response payload data (null on failure).",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      },
+      "TrackType": {
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "type": "integer",
+        "description": "Represents the 11 engineering / design career tracks available for selection\nduring SkillPilot Onboarding Step 2 (Career Track Selection).",
+        "format": "int32"
+      },
+      "UserRepositoryResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "gitHubRepoId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "htmlUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "primaryLanguage": {
+            "type": "string",
+            "nullable": true
+          },
+          "stargazersCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "forksCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openIssuesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isFork": {
+            "type": "boolean"
+          },
+          "isFeatured": {
+            "type": "boolean"
+          },
+          "repoCreatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "repoUpdatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pushedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositoryLanguageDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserRepositoryResponseDtoListResult": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "description": "HTTP status code matching the response (e.g. 200, 400, 401, 404, 500).",
+            "format": "int32"
+          },
+          "succeeded": {
+            "type": "boolean",
+            "description": "True if the operation succeeded, false if an error occurred."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable outcome message or high-level error summary.",
+            "nullable": true
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Collection of detailed validation or processing error messages (empty on success).",
+            "nullable": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRepositoryResponseDto"
+            },
+            "description": "Response payload data (null on failure).",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Generic Result envelope carrying a strongly-typed payload on success."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "Enter your JWT access token:",
+        "scheme": "Bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "Bearer": [ ]
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Onboarding",
+      "description": "Controller managing user onboarding workflows, progress tracking, and terms agreement."
+    },
+    {
+      "name": "Repositories"
+    },
+    {
+      "name": "SkillPilot.Api"
+    }
+  ]
+}

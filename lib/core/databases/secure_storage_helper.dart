@@ -14,6 +14,8 @@ class SecureStorageHelper {
   static const String keyRefreshToken = 'REFRESH_TOKEN';
   static const String keyUserId = 'USER_ID';
   static const String keyUserEmail = 'USER_EMAIL';
+  static const String keyGitHubUsername = 'GITHUB_USERNAME';
+  static const String keyUserName = 'USER_NAME';
 
   /// Write a key-value pair securely
   Future<void> write({required String key, required String value}) async {
@@ -89,5 +91,32 @@ class SecureStorageHelper {
     }
 
     return null;
+  }
+
+  Future<void> saveGitHubUsername(String username) async {
+    await write(key: keyGitHubUsername, value: username.trim());
+  }
+
+  Future<String?> getGitHubUsername() async {
+    final savedUsername = await read(key: keyGitHubUsername);
+    if (savedUsername != null && savedUsername.trim().isNotEmpty) {
+      return savedUsername.trim();
+    }
+
+    // Fallback: extract from stored JWT access token
+    final token = await getAccessToken();
+    if (token != null && token.isNotEmpty) {
+      final usernameFromJwt = JwtHelper.extractGitHubUsername(token);
+      if (usernameFromJwt != null && usernameFromJwt.isNotEmpty) {
+        await saveGitHubUsername(usernameFromJwt);
+        return usernameFromJwt;
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> clearGitHubUsername() async {
+    await delete(key: keyGitHubUsername);
   }
 }

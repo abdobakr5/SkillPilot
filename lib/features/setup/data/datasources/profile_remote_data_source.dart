@@ -4,6 +4,8 @@ import '../../../../core/network/end_points.dart';
 import '../models/profile_models.dart';
 
 abstract class ProfileRemoteDataSource {
+  Future<void> acceptTerms({String version = '2026-10-01'});
+  Future<void> selectTrack(int trackId);
   Future<ProfileDataModel> extractCv(String filePath, String fileName);
   Future<void> saveProfile(ProfileDataModel profile);
   Future<ProfileDataModel> getProfile();
@@ -15,6 +17,27 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   final ApiConsumer apiConsumer;
 
   ProfileRemoteDataSourceImpl({required this.apiConsumer});
+
+  @override
+  Future<void> acceptTerms({String version = '2026-10-01'}) async {
+    await apiConsumer.post(
+      EndPoints.onboardingTermsAccept,
+      data: {
+        ApiKeys.version: version,
+        ApiKeys.hasAgreed: true,
+      },
+    );
+  }
+
+  @override
+  Future<void> selectTrack(int trackId) async {
+    await apiConsumer.post(
+      EndPoints.onboardingTracksSelect,
+      data: {
+        ApiKeys.track: trackId,
+      },
+    );
+  }
 
   @override
   Future<ProfileDataModel> extractCv(String filePath, String fileName) async {

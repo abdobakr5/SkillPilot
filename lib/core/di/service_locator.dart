@@ -11,6 +11,9 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/data/services/oauth_service.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../../features/setup/data/datasources/profile_remote_data_source.dart';
+import '../../features/repositories/data/datasources/repositories_remote_data_source.dart';
+import '../../features/analysis/data/datasources/analysis_remote_data_source.dart';
+import '../../features/analysis/presentation/cubit/analysis_cubit.dart';
 import '../services/deep_link_service.dart';
 
 final sl = GetIt.instance;
@@ -121,4 +124,37 @@ void _initFeatures() {
   sl.registerLazySingleton<ProfileRemoteDataSource>(
     () => ProfileRemoteDataSourceImpl(apiConsumer: sl<ApiConsumer>()),
   );
+
+  // ----------------------------------------------------
+  // Repositories Feature Registrations
+  // ----------------------------------------------------
+  if (!sl.isRegistered<RepositoriesRemoteDataSource>()) {
+    sl.registerLazySingleton<RepositoriesRemoteDataSource>(
+      () => RepositoriesRemoteDataSourceImpl(apiConsumer: sl<ApiConsumer>()),
+    );
+  }
+
+  // ----------------------------------------------------
+  // Analysis Feature Registrations
+  // ----------------------------------------------------
+  if (!sl.isRegistered<AnalysisRemoteDataSource>()) {
+    sl.registerLazySingleton<AnalysisRemoteDataSource>(
+      () => AnalysisRemoteDataSourceImpl(apiConsumer: sl<ApiConsumer>()),
+    );
+  }
+
+  sl.registerFactory<AnalysisCubit>(
+    () => AnalysisCubit(remoteDataSource: sl<AnalysisRemoteDataSource>()),
+  );
 }
+
+/// Safe accessor that automatically self-registers across Hot Reloads
+RepositoriesRemoteDataSource get repositoriesRemoteDataSource {
+  if (!sl.isRegistered<RepositoriesRemoteDataSource>()) {
+    sl.registerLazySingleton<RepositoriesRemoteDataSource>(
+      () => RepositoriesRemoteDataSourceImpl(apiConsumer: sl<ApiConsumer>()),
+    );
+  }
+  return sl<RepositoriesRemoteDataSource>();
+}
+

@@ -141,10 +141,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                     // Email Input inside Card
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceCard,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: AppColors.border, width: 1),
                       ),
                       child: Column(
@@ -153,11 +153,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           const Text(
                             AppStrings.labelEmailAddress,
                             style: TextStyle(
-                              fontFamily: 'JetBrains Mono',
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondary,
-                              letterSpacing: 0.8,
+                              fontFamily: 'Inter',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -193,10 +192,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                 color: AppColors.textSecondary,
                               ),
                               filled: true,
-                              fillColor: AppColors.background,
+                              fillColor: AppColors.surfaceElevated,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 14,
-                                vertical: 12,
+                                vertical: 14,
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
@@ -209,7 +208,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                                 borderSide: const BorderSide(
-                                  color: AppColors.primary,
+                                  color: AppColors.primaryLight,
                                   width: 1.5,
                                 ),
                               ),

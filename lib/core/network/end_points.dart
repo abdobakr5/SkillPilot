@@ -45,6 +45,12 @@ class EndPoints {
   static String repositoryFeatured(String id) => '/api/Repositories/$id/featured';
 
   // ----------------------------------------------------
+  // Analysis Endpoints
+  // ----------------------------------------------------
+  static const String analysisLatest = '/api/Analysis/latest';
+  static const String analysisRefresh = '/api/Analysis/refresh';
+
+  // ----------------------------------------------------
   // Health
   // ----------------------------------------------------
   static const String healthReady = '/api/health/ready';
@@ -87,6 +93,8 @@ class ApiKeys {
   static const String refreshTokenExpiresOnUtc = 'refreshTokenExpiresOnUtc';
 
   // Onboarding fields
+  static const String version = 'version';
+  static const String hasAgreed = 'hasAgreed';
   static const String termsVersion = 'termsVersion';
   static const String accepted = 'accepted';
   static const String trackType = 'trackType';

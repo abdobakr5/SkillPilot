@@ -6,7 +6,9 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/onboarding/presentation/screens/onboarding_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/screens/security_privacy_screen.dart';
+import '../../features/projects/presentation/screens/projects_screen.dart';
 import '../../features/roadmaps/presentation/screens/roadmaps_screen.dart';
+import '../../features/analysis/presentation/screens/analysis_screen.dart';
 import '../../features/setup/presentation/screens/step1_terms_screen.dart';
 import '../../features/setup/presentation/screens/step2_tracks_screen.dart';
 import '../../features/setup/presentation/screens/step3_profile_screen.dart';
@@ -17,7 +19,29 @@ class AppRouter {
   AppRouter._();
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    switch (settings.name) {
+    final routeName = settings.name ?? '';
+    final uri = Uri.tryParse(routeName);
+    final path = (uri != null && uri.path.isNotEmpty) ? uri.path : routeName;
+
+    // Check if arguments or query parameters contain reset password credentials
+    final args = settings.arguments as Map<String, dynamic>?;
+    final email = uri?.queryParameters['email'] ?? args?['email'] as String?;
+    final rawToken =
+        uri?.queryParameters['token'] ?? args?['token'] as String?;
+    final token = rawToken?.replaceAll(' ', '+');
+
+    // If a deep link contains a reset password token, route directly to SetNewPasswordScreen
+    if (token != null && token.isNotEmpty) {
+      return _buildPageRoute(
+        SetNewPasswordScreen(
+          email: email,
+          token: token,
+        ),
+        settings: settings,
+      );
+    }
+
+    switch (path) {
       case AppRoutes.splash:
         return _buildPageRoute(
           const SplashScreen(),
@@ -31,7 +55,6 @@ class AppRouter {
         );
 
       case AppRoutes.auth:
-        final args = settings.arguments as Map<String, dynamic>?;
         final initialIsSignIn = args?['initialIsSignIn'] as bool? ?? true;
         return _buildPageRoute(
           AuthScreen(initialIsSignIn: initialIsSignIn),
@@ -45,11 +68,11 @@ class AppRouter {
         );
 
       case AppRoutes.setNewPassword:
-        final args = settings.arguments as Map<String, dynamic>?;
+      case '/reset-password':
         return _buildPageRoute(
           SetNewPasswordScreen(
-            email: args?['email'] as String?,
-            token: args?['token'] as String?,
+            email: email,
+            token: token,
           ),
           settings: settings,
         );
@@ -84,9 +107,21 @@ class AppRouter {
           settings: settings,
         );
 
+      case AppRoutes.projects:
+        return _buildPageRoute(
+          const ProjectsScreen(),
+          settings: settings,
+        );
+
       case AppRoutes.roadmaps:
         return _buildPageRoute(
           const RoadmapsScreen(),
+          settings: settings,
+        );
+
+      case AppRoutes.analysis:
+        return _buildPageRoute(
+          const AnalysisScreen(),
           settings: settings,
         );
 
@@ -97,12 +132,9 @@ class AppRouter {
         );
 
       default:
+        // Graceful fallback to SplashScreen instead of raw debug screen
         return _buildPageRoute(
-          Scaffold(
-            body: Center(
-              child: Text('No route defined for ${settings.name}'),
-            ),
-          ),
+          const SplashScreen(),
           settings: settings,
         );
     }

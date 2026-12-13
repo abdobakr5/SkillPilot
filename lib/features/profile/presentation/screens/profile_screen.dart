@@ -5,6 +5,9 @@ import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
+import '../../../auth/data/datasources/auth_remote_data_source.dart';
+import '../../../auth/data/services/oauth_service.dart';
+import '../../../repositories/data/models/repository_model.dart';
 import '../../../setup/data/datasources/profile_remote_data_source.dart';
 import '../../../setup/data/models/profile_models.dart';
 import '../../../setup/data/models/track_model.dart';
@@ -25,6 +28,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<ProfileEducationModel> _educationList = [];
   List<ProfileProjectModel> _projectsList = [];
   List<String> _skills = [];
+
+  String? _gitHubUsername;
+  bool _isConnectingGitHub = false;
+
 
   int _selectedTrackId = 1;
   String _selectedTrackTitle = 'Frontend Development';
@@ -89,6 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _skills = List.from(profile.skills);
         _isLoading = false;
       });
+      _loadGitHubStatus();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -100,6 +108,93 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
         _isLoading = false;
       });
+      _loadGitHubStatus();
+    }
+  }
+
+  Future<void> _loadGitHubStatus() async {
+    String? gitHubUser = await sl<SecureStorageHelper>().getGitHubUsername();
+
+    if (gitHubUser == null || gitHubUser.isEmpty) {
+      try {
+        final repos = await repositoriesRemoteDataSource.getRepositories();
+        if (repos.isNotEmpty) {
+          for (final r in repos) {
+            if (r.fullName.contains('/')) {
+              final owner = r.fullName.split('/')[0].trim();
+              if (owner.isNotEmpty) {
+                gitHubUser = owner;
+                await sl<SecureStorageHelper>().saveGitHubUsername(owner);
+                break;
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _gitHubUsername = gitHubUser;
+    });
+  }
+
+  Future<void> _connectGitHub() async {
+    setState(() => _isConnectingGitHub = true);
+    try {
+      final code = await sl<OAuthService>().signInWithGitHub();
+      if (code == null) {
+        if (mounted) setState(() => _isConnectingGitHub = false);
+        return;
+      }
+
+      final authModel = await sl<AuthRemoteDataSource>().loginWithGitHub(code: code);
+
+      final username = authModel.user.gitHubUsername ??
+          (authModel.user.userName ?? 'github_user');
+
+      await sl<SecureStorageHelper>().saveGitHubUsername(username);
+      if (authModel.refreshToken != null) {
+        await sl<SecureStorageHelper>().saveTokens(
+          accessToken: authModel.accessToken,
+          refreshToken: authModel.refreshToken!,
+        );
+      } else {
+        await sl<SecureStorageHelper>().write(
+          key: SecureStorageHelper.keyAccessToken,
+          value: authModel.accessToken,
+        );
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _gitHubUsername = username;
+        _isConnectingGitHub = false;
+      });
+
+      // Automatically trigger repositories sync in background
+      repositoriesRemoteDataSource
+          .syncRepositories()
+          .catchError((_) => <UserRepositoryModel>[]);
+
+      if (!mounted) return;
+      AppStatusDialog.show(
+        context: context,
+        title: 'GitHub Connected Successfully',
+        message: 'Your GitHub account (@$username) is now linked and your repositories are available in Projects & Repositories.',
+        buttonText: 'Awesome',
+        type: StatusDialogType.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isConnectingGitHub = false);
+      AppStatusDialog.show(
+        context: context,
+        title: 'GitHub Connection Failed',
+        message: 'Could not connect your GitHub account at this time. Please try again.',
+        buttonText: 'OK',
+        type: StatusDialogType.error,
+      );
     }
   }
 
@@ -542,95 +637,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _deleteProject(int index) {
-    setState(() => _projectsList.removeAt(index));
-  }
 
-  void _showAddProjectDialog() {
-    final titleCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final tagsCtrl = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        title: const Text(
-          'Add Project or Experience',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildDialogField(
-                label: 'TITLE',
-                hint: 'e.g. Distributed Consensus Engine',
-                controller: titleCtrl,
-              ),
-              const SizedBox(height: 12),
-              _buildDialogField(
-                label: 'DESCRIPTION',
-                hint: 'Built Raft consensus in Rust with high throughput...',
-                controller: descCtrl,
-                maxLines: 3,
-              ),
-              const SizedBox(height: 12),
-              _buildDialogField(
-                label: 'TAGS (COMMA SEPARATED)',
-                hint: 'e.g. Rust, Raft, Distributed Systems',
-                controller: tagsCtrl,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (titleCtrl.text.trim().isEmpty) return;
-              final tags = tagsCtrl.text
-                  .split(',')
-                  .map((t) => t.trim())
-                  .where((t) => t.isNotEmpty)
-                  .toList();
-              setState(() {
-                _projectsList.add(
-                  ProfileProjectModel(
-                    title: titleCtrl.text.trim(),
-                    description: descCtrl.text.trim(),
-                    tags: tags,
-                  ),
-                );
-              });
-              Navigator.of(ctx).pop();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(80, 38),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildDialogField({
     required String label,
@@ -741,13 +748,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Profile Header Card
+                    // Profile Header Card (Figma style)
                     _buildProfileHeaderCard(),
+
+                    const SizedBox(height: 16),
+
+                    // AI Career Readiness Banner (Figma style)
+                    _buildReadinessBannerCard(),
 
                     const SizedBox(height: 16),
 
                     // Primary Track Focus & Switcher
                     _buildCurrentTrackCard(),
+
+                    const SizedBox(height: 16),
+
+                    // GitHub Integration Card
+                    _buildGitHubConnectionCard(),
 
                     const SizedBox(height: 24),
 
@@ -771,19 +788,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const SizedBox(height: 24),
 
-                    // Section 3: Projects
+                    // Section 3: Skills
                     _buildSectionHeader(
-                      title: '3. Projects & Work Experience',
-                      badge: '${_projectsList.length} Projects',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildProjectsSection(),
-
-                    const SizedBox(height: 24),
-
-                    // Section 4: Skills
-                    _buildSectionHeader(
-                      title: '4. Technical Skills & Stack',
+                      title: '3. Technical Skills & Stack',
                       badge: '${_skills.length} Skills',
                     ),
                     const SizedBox(height: 12),
@@ -791,9 +798,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                     const SizedBox(height: 28),
 
-                    // Section 5: Account Security & Actions
+                    // Section 4: Account & Security
                     _buildSectionHeader(
-                      title: '5. Account & Security',
+                      title: '4. Account & Security',
                       badge: 'SECURE',
                     ),
                     const SizedBox(height: 12),
@@ -847,105 +854,290 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  int _calculateCompletionPercent() {
+    int filled = 0;
+    if (_fullNameController.text.trim().isNotEmpty) filled++;
+    if (_locationController.text.trim().isNotEmpty) filled++;
+    if (_skills.isNotEmpty) filled++;
+    if (_educationList.isNotEmpty) filled++;
+    if (_projectsList.isNotEmpty) filled++;
+    return ((filled / 5) * 100).round();
+  }
+
+  Widget _buildReadinessBannerCard() {
+    return InkWell(
+      onTap: () => Navigator.of(context).pushNamed(AppRoutes.analysis),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppColors.primary.withValues(alpha: 0.14),
+              AppColors.surfaceCard,
+            ],
+          ),
+        ),
+        child: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 15,
+                      color: AppColors.primaryLight,
+                    ),
+                    SizedBox(width: 6),
+                    Text(
+                      'AI CAREER READINESS',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryLight,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: AppColors.primaryLight,
+                ),
+              ],
+            ),
+            SizedBox(height: 8),
+            Text(
+              'Unlock AI Career Readiness Insights',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Tap to view or refresh your AI skill & profile analysis.',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildProfileHeaderCard() {
     final name = _fullNameController.text.trim();
     final initials = name.isNotEmpty
         ? name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join()
-        : 'DEV';
+        : 'A';
+    final completion = _calculateCompletionPercent();
+    final isComplete = completion >= 80;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.border),
+        gradient: RadialGradient(
+          center: const Alignment(0.85, -0.7),
+          radius: 1.2,
+          colors: [
+            AppColors.primary.withValues(alpha: 0.14),
+            AppColors.surfaceCard,
+          ],
+        ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 32,
-            backgroundColor: AppColors.primary.withOpacity(0.2),
-            child: Text(
-              initials.toUpperCase(),
-              style: const TextStyle(
-                fontFamily: 'JetBrains Mono',
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.primaryLight,
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name.isNotEmpty ? name : 'Tech Professional',
-                  style: AppTextStyles.h3.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _locationController.text.isNotEmpty
-                      ? _locationController.text
-                      : 'Remote / Global',
-                  style: const TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.success.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(4),
+          Row(
+            children: [
+              // Avatar with green online dot (matching Figma)
+              Stack(
+                children: [
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: AppColors.surfaceElevated,
+                    child: Text(
+                      initials.toUpperCase(),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
                       ),
-                      child: const Text(
-                        'ACTIVE PROFILE',
-                        style: TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.success,
+                    ),
+                  ),
+                  Positioned(
+                    right: 2,
+                    bottom: 2,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        color: AppColors.success,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.surfaceCard,
+                          width: 2,
                         ),
                       ),
                     ),
-                    Container(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: AppColors.primary.withOpacity(0.35),
-                          width: 0.8,
-                        ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name.isNotEmpty ? name : 'Developer',
+                      style: AppTextStyles.h3.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
                       ),
-                      child: Text(
-                        _selectedTrackTitle.toUpperCase(),
-                        style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryLight,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _selectedTrackTitle,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primaryLight,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 13,
+                          color: AppColors.textSecondary,
                         ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            _locationController.text.trim().isNotEmpty
+                                ? _locationController.text.trim()
+                                : 'Location not added',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(color: AppColors.border, height: 1),
+          const SizedBox(height: 14),
+          // Completion Ring + Status Pill + Save/Complete CTA (matching Figma)
+          Row(
+            children: [
+              SizedBox(
+                width: 38,
+                height: 38,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      value: completion / 100.0,
+                      strokeWidth: 3.5,
+                      backgroundColor: AppColors.surfaceElevated,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        isComplete ? AppColors.success : AppColors.primaryLight,
+                      ),
+                    ),
+                    Text(
+                      '$completion%',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (isComplete ? AppColors.success : AppColors.warning)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: (isComplete ? AppColors.success : AppColors.warning)
+                        .withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Text(
+                  isComplete ? 'Complete' : 'Incomplete',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isComplete ? AppColors.success : AppColors.warning,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              ElevatedButton(
+                onPressed: _isSaving ? null : _saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  _isSaving ? 'Saving...' : 'Save profile',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1323,113 +1515,170 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildProjectsSection() {
+  Widget _buildGitHubConnectionCard() {
+    final isConnected = _gitHubUsername != null && _gitHubUsername!.isNotEmpty;
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceCard,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: isConnected
+              ? AppColors.primary.withOpacity(0.4)
+              : AppColors.border,
+          width: isConnected ? 1.2 : 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_projectsList.isEmpty)
-            const Text(
-              'No projects added yet.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                color: AppColors.textSecondary,
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: isConnected
+                      ? AppColors.primary.withOpacity(0.15)
+                      : AppColors.background,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isConnected
+                        ? AppColors.primary.withOpacity(0.3)
+                        : AppColors.border,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.terminal_rounded,
+                  color: AppColors.textPrimary,
+                  size: 22,
+                ),
               ),
-            )
-          else
-            ..._projectsList.asMap().entries.map((entry) {
-              final index = entry.key;
-              final proj = entry.value;
-              return Padding(
-                padding: EdgeInsets.only(
-                    bottom: index == _projectsList.length - 1 ? 8 : 16),
+              const SizedBox(width: 14),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Expanded(
+                        Flexible(
                           child: Text(
-                            proj.title ?? 'Project Title',
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 13,
+                            isConnected
+                                ? '@$_gitHubUsername'
+                                : 'Connect GitHub Account',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily:
+                                  isConnected ? 'JetBrains Mono' : 'Inter',
+                              fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: AppColors.textPrimary,
                             ),
                           ),
                         ),
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded,
-                              size: 18),
-                          color: AppColors.textSecondary,
-                          onPressed: () => _deleteProject(index),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          splashRadius: 18,
-                        ),
+                        if (isConnected) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.success.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: AppColors.success.withOpacity(0.4),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.success,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'SYNCED',
+                                  style: TextStyle(
+                                    fontFamily: 'JetBrains Mono',
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.success,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
-                    if (proj.description != null &&
-                        proj.description!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        proj.description!,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
-                          height: 1.35,
-                          color: AppColors.textSecondary.withOpacity(0.9),
-                        ),
+                    const SizedBox(height: 3),
+                    Text(
+                      isConnected
+                          ? 'Connected (@$_gitHubUsername) • Repos in Projects tab'
+                          : 'Import repositories, showcase projects & sync tech stack',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
                       ),
-                    ],
-                    if (proj.tags.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: proj.tags
-                            .map((t) => _ProjectTagChip(t))
-                            .toList(),
-                      ),
-                    ],
-                    if (index < _projectsList.length - 1)
-                      const Divider(color: AppColors.border, height: 24),
+                    ),
                   ],
                 ),
-              );
-            }),
-          const SizedBox(height: 6),
-          InkWell(
-            onTap: _showAddProjectDialog,
-            borderRadius: BorderRadius.circular(6),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(Icons.add, size: 16, color: AppColors.primaryLight),
-                  SizedBox(width: 6),
-                  Text(
-                    '+ Add Project or Experience',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.primaryLight,
+              ),
+              const SizedBox(width: 8),
+              if (isConnected)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).pushNamed(AppRoutes.projects);
+                  },
+                  icon: const Icon(Icons.code_rounded, size: 14),
+                  label: const Text('View Repos'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryLight,
+                    side: const BorderSide(color: AppColors.primary),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 6),
+                    minimumSize: const Size(0, 32),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
                     ),
                   ),
-                ],
-              ),
-            ),
+                )
+              else
+                ElevatedButton.icon(
+                  onPressed: _isConnectingGitHub ? null : _connectGitHub,
+                  icon: _isConnectingGitHub
+                      ? const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        )
+                      : const Icon(Icons.link_rounded, size: 14),
+                  label: Text(_isConnectingGitHub ? 'Connecting' : 'Connect'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
+                    minimumSize: const Size(0, 32),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    elevation: 0,
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -1601,28 +1850,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-class _ProjectTagChip extends StatelessWidget {
-  final String label;
-
-  const _ProjectTagChip(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: AppColors.border, width: 0.8),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontFamily: 'JetBrains Mono',
-          fontSize: 10,
-          color: AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-}

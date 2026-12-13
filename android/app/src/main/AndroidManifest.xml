@@ -42,6 +42,8 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="skillpilot-silk.vercel.app" android:pathPrefix="/reset-password"/>
                 <data android:scheme="http" android:host="skillpilot-silk.vercel.app" android:pathPrefix="/reset-password"/>
+                <data android:scheme="https" android:host="skillpilot-silk.vercel.app" android:pathPrefix="/"/>
+                <data android:scheme="http" android:host="skillpilot-silk.vercel.app" android:pathPrefix="/"/>
                 <data android:scheme="https" android:host="*.vercel.app" android:pathPrefix="/reset-password"/>
                 <data android:scheme="http" android:host="130.110.99.157" android:port="8080" android:pathPrefix="/api/Auth/reset-password"/>
                 <data android:scheme="http" android:host="130.110.99.157" android:port="8080" android:pathPrefix="/reset-password"/>
@@ -76,6 +78,14 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
         </intent>
     </queries>
 </manifest>

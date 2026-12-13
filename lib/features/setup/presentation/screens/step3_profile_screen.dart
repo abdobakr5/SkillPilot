@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/di/service_locator.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -8,6 +9,7 @@ import '../../../../core/utils/app_strings.dart';
 import '../../../../core/widgets/app_status_dialog.dart';
 import '../../data/datasources/profile_remote_data_source.dart';
 import '../../data/models/profile_models.dart';
+import '../../data/models/track_model.dart';
 import '../widgets/setup_stepper_header.dart';
 
 class Step3ProfileScreen extends StatefulWidget {
@@ -66,15 +68,37 @@ class _Step3ProfileScreenState extends State<Step3ProfileScreen> {
   bool _isSaving = false;
   String? _pickedFileName;
   String? _selectedTrackTitle;
+  int? _selectedTrackId;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args =
         ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
-    if (args != null && args.containsKey('trackTitle')) {
-      _selectedTrackTitle = args['trackTitle'] as String?;
+    if (args != null) {
+      if (args.containsKey('trackTitle')) {
+        _selectedTrackTitle = args['trackTitle'] as String?;
+      }
+      if (args.containsKey('trackId')) {
+        _selectedTrackId = (args['trackId'] as num?)?.toInt();
+      }
     }
+  }
+
+  int _resolveTrackId() {
+    if (_selectedTrackId != null && _selectedTrackId! > 0) {
+      return _selectedTrackId!;
+    }
+    if (_selectedTrackTitle != null) {
+      final match = kSkillPilotTracks.firstWhere(
+        (t) =>
+            t.title.toLowerCase().trim() ==
+            _selectedTrackTitle!.toLowerCase().trim(),
+        orElse: () => kSkillPilotTracks.first,
+      );
+      return match.id;
+    }
+    return 1;
   }
 
   @override
@@ -114,6 +138,23 @@ class _Step3ProfileScreenState extends State<Step3ProfileScreen> {
       });
 
       final dataSource = sl<ProfileRemoteDataSource>();
+
+      // Proactively ensure Terms & Track selection are confirmed on backend before CV upload
+      try {
+        final status = await dataSource.getOnboardingStatus();
+        if (!status.hasAcceptedTerms) {
+          await dataSource.acceptTerms(version: '2026-10-01');
+        }
+        if (!status.hasSelectedTrack) {
+          await dataSource.selectTrack(_resolveTrackId());
+        }
+      } catch (_) {
+        try {
+          await dataSource.acceptTerms(version: '2026-10-01');
+          await dataSource.selectTrack(_resolveTrackId());
+        } catch (_) {}
+      }
+
       final extractedProfile =
           await dataSource.extractCv(file.path!, file.name);
 
@@ -162,11 +203,18 @@ class _Step3ProfileScreenState extends State<Step3ProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isExtracting = false);
+
+      String errorMsg =
+          'Could not auto-extract all details. You can enter or customize your credentials manually below.';
+      if (e is ServerException && e.errorModel.errorMessage.isNotEmpty) {
+        errorMsg =
+            '${e.errorModel.errorMessage}\nYou can enter or customize your credentials manually below.';
+      }
+
       AppStatusDialog.show(
         context: context,
-        title: 'CV Uploaded',
-        message:
-            'Could not auto-extract all details. You can enter or customize your credentials manually below.',
+        title: 'CV Extraction Notice',
+        message: errorMsg,
         buttonText: 'Continue Manually',
         type: StatusDialogType.info,
       );

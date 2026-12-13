@@ -50,14 +50,13 @@ class _AuthInputFieldState extends State<AuthInputField> {
         Text(
           widget.label,
           style: const TextStyle(
-            fontFamily: 'JetBrains Mono',
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
-            letterSpacing: 0.8,
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 8),
         TextFormField(
           controller: widget.controller,
           obscureText: _obscureText,
@@ -73,10 +72,10 @@ class _AuthInputFieldState extends State<AuthInputField> {
           ),
           decoration: InputDecoration(
             hintText: widget.hint,
-            hintStyle: TextStyle(
+            hintStyle: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 14,
-              color: AppColors.textSecondary.withOpacity(0.6),
+              color: AppColors.textMuted,
             ),
             prefixIcon: Icon(
               widget.prefixIcon,
@@ -100,22 +99,22 @@ class _AuthInputFieldState extends State<AuthInputField> {
                   )
                 : null,
             filled: true,
-            fillColor: AppColors.surfaceCard,
+            fillColor: AppColors.surfaceElevated,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
-              vertical: 13,
+              vertical: 14,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: AppColors.border, width: 1),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: AppColors.border, width: 1),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: AppColors.primaryLight, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),

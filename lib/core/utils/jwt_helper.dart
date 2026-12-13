@@ -72,4 +72,26 @@ class JwtHelper {
 
     return null;
   }
+
+  /// Extracts the linked GitHub username from JWT claims if present
+  static String? extractGitHubUsername(String token) {
+    final payload = decodePayload(token);
+    if (payload == null) return null;
+
+    const gitHubKeys = [
+      'gitHubUsername',
+      'github_username',
+      'github',
+      'gitHub',
+    ];
+
+    for (final key in gitHubKeys) {
+      final val = payload[key];
+      if (val is String && val.trim().isNotEmpty) {
+        return val.trim();
+      }
+    }
+
+    return null;
+  }
 }

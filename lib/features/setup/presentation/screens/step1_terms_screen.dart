@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/network/api_consumer.dart';
-import '../../../../core/network/end_points.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_strings.dart';
+import '../../../../core/widgets/app_status_dialog.dart';
+import '../../data/datasources/profile_remote_data_source.dart';
 import '../widgets/setup_stepper_header.dart';
 
 class Step1TermsScreen extends StatefulWidget {
@@ -25,21 +25,23 @@ class _Step1TermsScreenState extends State<Step1TermsScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await sl<ApiConsumer>().post(
-        EndPoints.onboardingTermsAccept,
-        data: {
-          ApiKeys.termsVersion: 'v1.0',
-          ApiKeys.accepted: true,
-        },
+      await sl<ProfileRemoteDataSource>().acceptTerms(version: '2026-10-01');
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      Navigator.of(context).pushNamed(AppRoutes.setupTracks);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      AppStatusDialog.show(
+        context: context,
+        title: 'Terms Agreement Error',
+        message:
+            'Could not record your agreement on the server. Please check your connection and try again.',
+        buttonText: 'Try Again',
+        type: StatusDialogType.error,
       );
-    } catch (_) {
-      // Graceful fallback for offline / mock testing
     }
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    Navigator.of(context).pushNamed(AppRoutes.setupTracks);
   }
 
   @override
@@ -60,15 +62,15 @@ class _Step1TermsScreenState extends State<Step1TermsScreen> {
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   child: Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceCard,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: AppColors.border, width: 1),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
-                          blurRadius: 20,
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
                       ],
@@ -76,12 +78,23 @@ class _Step1TermsScreenState extends State<Step1TermsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Title
-                        Text(
-                          AppStrings.welcomeToSkillPilot,
-                          style: AppTextStyles.h2.copyWith(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                        // Two-tone Title (Figma style)
+                        RichText(
+                          text: TextSpan(
+                            style: AppTextStyles.h2.copyWith(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            children: const [
+                              TextSpan(
+                                text: 'Welcome to ',
+                                style: TextStyle(color: AppColors.textPrimary),
+                              ),
+                              TextSpan(
+                                text: 'SkillPilot!',
+                                style: TextStyle(color: AppColors.primaryLight),
+                              ),
+                            ],
                           ),
                         ),
 
@@ -133,6 +146,20 @@ class _Step1TermsScreenState extends State<Step1TermsScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 10),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: _hasAgreed ? 1.0 : 0.45,
+                                  minHeight: 3,
+                                  backgroundColor: AppColors.surfaceElevated,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    _hasAgreed
+                                        ? AppColors.success
+                                        : AppColors.primaryLight,
+                                  ),
+                                ),
                               ),
                               const SizedBox(height: 12),
                               Text(

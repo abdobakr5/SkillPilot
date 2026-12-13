@@ -17,9 +17,9 @@ class AuthSegmentTab extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: 44,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.border, width: 1),
       ),

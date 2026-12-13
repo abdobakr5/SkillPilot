@@ -13,6 +13,8 @@ class AppRoutes {
   static const String setupProfile = '/setup/profile';
   static const String home = '/home';
   static const String profile = '/profile';
+  static const String projects = '/projects';
   static const String roadmaps = '/roadmaps';
+  static const String analysis = '/analysis';
   static const String securityPrivacy = '/security-privacy';
 }

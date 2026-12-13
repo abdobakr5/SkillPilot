@@ -44,8 +44,10 @@ class DeepLinkService {
     // - http://localhost:5173/reset-password?email=...&token=...
     final path = uri.path.toLowerCase();
     final host = uri.host.toLowerCase();
+    final hasResetParams = uri.queryParameters.containsKey('token') &&
+        (uri.queryParameters.containsKey('email') || path.contains('reset-password') || host == 'reset-password');
     final isResetPassword =
-        host == 'reset-password' || path.contains('reset-password');
+        host == 'reset-password' || path.contains('reset-password') || hasResetParams;
 
     if (isResetPassword) {
       final email = uri.queryParameters['email'];

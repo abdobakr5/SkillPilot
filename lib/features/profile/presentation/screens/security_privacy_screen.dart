@@ -17,6 +17,7 @@ class SecurityPrivacyScreen extends StatefulWidget {
 
 class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
   String _userEmail = '';
+  String? _gitHubUsername;
   bool _isLoading = true;
   bool _isSendingReset = false;
 
@@ -35,6 +36,25 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
     try {
       // 1. Try secure storage (reads key or extracts from stored JWT access token)
       String? email = await sl<SecureStorageHelper>().getUserEmail();
+      String? gitHubUser = await sl<SecureStorageHelper>().getGitHubUsername();
+
+      if (gitHubUser == null || gitHubUser.isEmpty) {
+        try {
+          final repos = await repositoriesRemoteDataSource.getRepositories();
+          if (repos.isNotEmpty) {
+            for (final r in repos) {
+              if (r.fullName.contains('/')) {
+                final owner = r.fullName.split('/')[0].trim();
+                if (owner.isNotEmpty) {
+                  gitHubUser = owner;
+                  await sl<SecureStorageHelper>().saveGitHubUsername(owner);
+                  break;
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
 
       // 2. Try SharedPreferences cache
       if (email == null || email.isEmpty) {
@@ -65,6 +85,7 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
       if (!mounted) return;
       setState(() {
         _userEmail = email ?? '';
+        _gitHubUsername = gitHubUser;
         _isLoading = false;
       });
     } catch (_) {
@@ -199,7 +220,17 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
 
                     const SizedBox(height: 24),
 
-                    // 4. Active Sessions Card
+                    // 4. Connected Accounts
+                    _buildSectionTitle(
+                      title: 'CONNECTED ACCOUNTS & INTEGRATIONS',
+                      subtitle: 'Third-party developer identity and code repositories',
+                    ),
+                    const SizedBox(height: 12),
+                    _buildConnectedAccountsCard(),
+
+                    const SizedBox(height: 24),
+
+                    // 5. Active Sessions Card
                     _buildSectionTitle(
                       title: 'ACTIVE SESSIONS',
                       subtitle: 'Currently signed-in devices and sessions',
@@ -601,6 +632,94 @@ class _SecurityPrivacyScreenState extends State<SecurityPrivacyScreen> {
                 fontSize: 9,
                 fontWeight: FontWeight.bold,
                 color: AppColors.success,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConnectedAccountsCard() {
+    final isGitHubConnected =
+        _gitHubUsername != null && _gitHubUsername!.isNotEmpty;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: isGitHubConnected
+                  ? AppColors.primary.withOpacity(0.12)
+                  : AppColors.background,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const Icon(
+              Icons.terminal_rounded,
+              color: AppColors.textPrimary,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'GitHub Integration',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isGitHubConnected
+                      ? '@$_gitHubUsername • Repositories synced'
+                      : 'Connect in Career Profile to import repositories',
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: isGitHubConnected
+                  ? AppColors.success.withOpacity(0.15)
+                  : AppColors.surface,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: isGitHubConnected
+                    ? AppColors.success.withOpacity(0.3)
+                    : AppColors.border,
+                width: 0.8,
+              ),
+            ),
+            child: Text(
+              isGitHubConnected ? 'SYNCED' : 'NOT LINKED',
+              style: TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                color: isGitHubConnected
+                    ? AppColors.success
+                    : AppColors.textSecondary,
               ),
             ),
           ),

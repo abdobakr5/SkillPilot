@@ -111,7 +111,7 @@ class AppStrings {
   static const String rememberMe = 'Remember Me';
 
   // Auth Buttons
-  static const String btnStartLearning = 'Start Learning →';
+  static const String btnStartLearning = 'Sign In →';
   static const String btnCreateAccount = 'Create Account & Start →';
   static const String btnRequestResetLink = 'Request Reset Link';
   static const String btnResetPassword = 'Reset Password';

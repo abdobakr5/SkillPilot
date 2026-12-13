@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../../core/di/service_locator.dart';
-import '../../../../core/network/api_consumer.dart';
-import '../../../../core/network/end_points.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/app_strings.dart';
+import '../../../../core/widgets/app_status_dialog.dart';
+import '../../data/datasources/profile_remote_data_source.dart';
 import '../../data/models/track_model.dart';
 import '../widgets/setup_stepper_header.dart';
 
@@ -27,28 +27,35 @@ class _Step2TracksScreenState extends State<Step2TracksScreen> {
 
     try {
       // Connect to the real backend endpoint to persist the track selection
-      await sl<ApiConsumer>().post(
-        EndPoints.onboardingTracksSelect,
-        data: {
-          ApiKeys.track: _selectedTrackId,
+      await sl<ProfileRemoteDataSource>().selectTrack(_selectedTrackId);
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      final selectedTrack = _tracks.firstWhere(
+        (t) => t.id == _selectedTrackId,
+        orElse: () => _tracks.first,
+      );
+
+      Navigator.of(context).pushNamed(
+        AppRoutes.setupProfile,
+        arguments: {
+          'trackTitle': selectedTrack.title,
+          'trackId': selectedTrack.id,
         },
       );
-    } catch (_) {
-      // Graceful progression for offline/sandbox test mode
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      AppStatusDialog.show(
+        context: context,
+        title: 'Track Selection Error',
+        message:
+            'Could not record your chosen career track on the server. Please try again.',
+        buttonText: 'OK',
+        type: StatusDialogType.error,
+      );
     }
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    final selectedTrack = _tracks.firstWhere(
-      (t) => t.id == _selectedTrackId,
-      orElse: () => _tracks.first,
-    );
-
-    Navigator.of(context).pushNamed(
-      AppRoutes.setupProfile,
-      arguments: {'trackTitle': selectedTrack.title},
-    );
   }
 
   @override
@@ -75,14 +82,25 @@ class _Step2TracksScreenState extends State<Step2TracksScreen> {
 
               const SizedBox(height: 20),
 
-              // 2. Main Title & Subtitle (matching desktop mockup)
-              Text(
-                AppStrings.chooseLearningTrack,
+              // 2. Two-tone Main Title & Subtitle (Figma style)
+              RichText(
                 textAlign: TextAlign.center,
-                style: AppTextStyles.h2.copyWith(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -0.4,
+                text: TextSpan(
+                  style: AppTextStyles.h2.copyWith(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
+                  children: const [
+                    TextSpan(
+                      text: 'Choose Your ',
+                      style: TextStyle(color: AppColors.textPrimary),
+                    ),
+                    TextSpan(
+                      text: 'Track',
+                      style: TextStyle(color: AppColors.primaryLight),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 6),
@@ -156,42 +174,42 @@ class _Step2TracksScreenState extends State<Step2TracksScreen> {
 
               const SizedBox(height: 12),
 
-              // 4. List of 11 Track Cards (formatted with desktop mockup fidelity)
-              ..._tracks.map((track) {
-                final isSelected = track.id == _selectedTrackId;
+              // 4. 2-Column Grid of 11 Track Cards (matching Figma onboarding2)
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _tracks.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 0.92,
+                ),
+                itemBuilder: (context, index) {
+                  final track = _tracks[index];
+                  final isSelected = track.id == _selectedTrackId;
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: InkWell(
+                  return InkWell(
                     onTap: () => setState(() => _selectedTrackId = track.id),
                     borderRadius: BorderRadius.circular(14),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.primary.withOpacity(0.08)
+                            ? AppColors.primary.withValues(alpha: 0.1)
                             : AppColors.surfaceCard,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color:
-                              isSelected ? AppColors.primary : AppColors.border,
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.border,
                           width: isSelected ? 1.5 : 1.0,
                         ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.2),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                            : [],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Top Row of Card: Icon on left, Radio on right
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -199,28 +217,29 @@ class _Step2TracksScreenState extends State<Step2TracksScreen> {
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? AppColors.primary.withOpacity(0.18)
-                                      : AppColors.background,
+                                      ? AppColors.primary.withValues(alpha: 0.2)
+                                      : AppColors.surfaceElevated,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: isSelected
-                                        ? AppColors.primary.withOpacity(0.4)
+                                        ? AppColors.primaryLight
+                                            .withValues(alpha: 0.4)
                                         : AppColors.border,
                                     width: 1,
                                   ),
                                 ),
                                 child: Icon(
                                   track.icon,
-                                  size: 20,
+                                  size: 18,
                                   color: isSelected
                                       ? AppColors.primaryLight
-                                      : AppColors.textSecondary,
+                                      : AppColors.primaryLight
+                                          .withValues(alpha: 0.8),
                                 ),
                               ),
-                              // Radio Selector circle
                               Container(
-                                width: 20,
-                                height: 20,
+                                width: 18,
+                                height: 18,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: isSelected
@@ -236,48 +255,46 @@ class _Step2TracksScreenState extends State<Step2TracksScreen> {
                                 child: isSelected
                                     ? const Icon(
                                         Icons.check_rounded,
-                                        size: 13,
+                                        size: 12,
                                         color: Colors.white,
                                       )
                                     : null,
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 12),
-
-                          // Track Title
                           Text(
                             track.title,
-                            style: TextStyle(
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               fontFamily: 'Inter',
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.bold,
-                              color: isSelected
-                                  ? AppColors.textPrimary
-                                  : AppColors.textPrimary.withOpacity(0.95),
-                              letterSpacing: -0.2,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                              height: 1.25,
                             ),
                           ),
-
                           const SizedBox(height: 6),
-
-                          // Track Description
-                          Text(
-                            track.description,
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 12.5,
-                              height: 1.4,
-                              color: AppColors.textSecondary.withOpacity(0.9),
+                          Expanded(
+                            child: Text(
+                              track.description,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11.5,
+                                height: 1.35,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                },
+              ),
 
               // Bottom Spacer to prevent overlap with pinned bottom bar
               const SizedBox(height: 20),

@@ -232,6 +232,15 @@ class AuthRepositoryImpl implements AuthRepository {
         );
       }
 
+      if (result.user.gitHubUsername != null &&
+          result.user.gitHubUsername!.isNotEmpty) {
+        await secureStorageHelper
+            .saveGitHubUsername(result.user.gitHubUsername!);
+      }
+      if (result.user.email != null && result.user.email!.isNotEmpty) {
+        await secureStorageHelper.saveUserEmail(result.user.email!);
+      }
+
       return Right(result);
     } on UnauthorizedException catch (e) {
       return Left(UnauthorizedFailure.fromUnauthorizedException(e));
